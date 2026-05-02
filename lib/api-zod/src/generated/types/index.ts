@@ -6,4 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./analyzeMenuBody";
+export * from "./analyzeMenuBodyMood";
 export * from "./healthStatus";
+export * from "./menuHistoryItem";
+export * from "./menuRecommendation";
+export * from "./menuRecommendationConfidenceLevel";

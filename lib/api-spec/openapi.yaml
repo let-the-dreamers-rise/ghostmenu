@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: menu
+    description: Menu analysis operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,43 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /menu/analyze:
+    post:
+      operationId: analyzeMenu
+      tags: [menu]
+      summary: Analyze menu and recommend the best dish
+      description: Takes menu text and user preferences, returns a confident recommendation like a local would give
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeMenuBody"
+      responses:
+        "200":
+          description: Menu analysis result with recommendation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuRecommendation"
+
+  /menu/history:
+    get:
+      operationId: getMenuHistory
+      tags: [menu]
+      summary: Get recent menu recommendations
+      description: Returns the last 10 menu recommendations made
+      responses:
+        "200":
+          description: List of recent recommendations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MenuHistoryItem"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +73,86 @@ components:
       required:
         - status
 
+    AnalyzeMenuBody:
+      type: object
+      properties:
+        menuText:
+          type: string
+          description: The full text of the menu, typed or pasted by the user
+        mood:
+          type: string
+          description: How the user is feeling or what they are in the mood for
+          enum:
+            - hungry
+            - light
+            - adventurous
+            - comfort
+            - healthy
+            - indulgent
+        cuisineContext:
+          type: string
+          description: Optional context about the restaurant type or cuisine
+        dietaryNotes:
+          type: string
+          description: Optional dietary restrictions or preferences
+      required:
+        - menuText
+        - mood
+
+    MenuRecommendation:
+      type: object
+      properties:
+        id:
+          type: string
+        dishName:
+          type: string
+          description: The name of the recommended dish exactly as it appears on the menu
+        tagline:
+          type: string
+          description: A short punchy reason why THIS is the order, like a friend would say
+        explanation:
+          type: string
+          description: 2-3 sentences explaining the recommendation with personality and specificity
+        insiderTip:
+          type: string
+          description: A local's tip - like how to order it, what to pair it with, or what to avoid
+        confidenceLevel:
+          type: string
+          enum: [certain, strong, good]
+          description: How confident the AI is in the recommendation
+        alternativedish:
+          type: string
+          description: A backup option if the first recommendation doesn't land
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - dishName
+        - tagline
+        - explanation
+        - insiderTip
+        - confidenceLevel
+        - alternativedish
+        - createdAt
+
+    MenuHistoryItem:
+      type: object
+      properties:
+        id:
+          type: string
+        dishName:
+          type: string
+        tagline:
+          type: string
+        mood:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - dishName
+        - tagline
+        - mood
+        - createdAt

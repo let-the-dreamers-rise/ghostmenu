@@ -14,3 +14,68 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Takes menu text and user preferences, returns a confident recommendation like a local would give
+ * @summary Analyze menu and recommend the best dish
+ */
+export const AnalyzeMenuBody = zod.object({
+  menuText: zod
+    .string()
+    .describe("The full text of the menu, typed or pasted by the user"),
+  mood: zod
+    .enum(["hungry", "light", "adventurous", "comfort", "healthy", "indulgent"])
+    .describe("How the user is feeling or what they are in the mood for"),
+  cuisineContext: zod
+    .string()
+    .optional()
+    .describe("Optional context about the restaurant type or cuisine"),
+  dietaryNotes: zod
+    .string()
+    .optional()
+    .describe("Optional dietary restrictions or preferences"),
+});
+
+export const AnalyzeMenuResponse = zod.object({
+  id: zod.string(),
+  dishName: zod
+    .string()
+    .describe(
+      "The name of the recommended dish exactly as it appears on the menu",
+    ),
+  tagline: zod
+    .string()
+    .describe(
+      "A short punchy reason why THIS is the order, like a friend would say",
+    ),
+  explanation: zod
+    .string()
+    .describe(
+      "2-3 sentences explaining the recommendation with personality and specificity",
+    ),
+  insiderTip: zod
+    .string()
+    .describe(
+      "A local's tip - like how to order it, what to pair it with, or what to avoid",
+    ),
+  confidenceLevel: zod
+    .enum(["certain", "strong", "good"])
+    .describe("How confident the AI is in the recommendation"),
+  alternativedish: zod
+    .string()
+    .describe("A backup option if the first recommendation doesn't land"),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * Returns the last 10 menu recommendations made
+ * @summary Get recent menu recommendations
+ */
+export const GetMenuHistoryResponseItem = zod.object({
+  id: zod.string(),
+  dishName: zod.string(),
+  tagline: zod.string(),
+  mood: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+export const GetMenuHistoryResponse = zod.array(GetMenuHistoryResponseItem);

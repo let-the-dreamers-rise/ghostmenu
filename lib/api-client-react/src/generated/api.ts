@@ -5,18 +5,26 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  AnalyzeMenuBody,
+  HealthStatus,
+  MenuHistoryItem,
+  MenuRecommendation,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -92,6 +100,169 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Takes menu text and user preferences, returns a confident recommendation like a local would give
+ * @summary Analyze menu and recommend the best dish
+ */
+export const getAnalyzeMenuUrl = () => {
+  return `/api/menu/analyze`;
+};
+
+export const analyzeMenu = async (
+  analyzeMenuBody: AnalyzeMenuBody,
+  options?: RequestInit,
+): Promise<MenuRecommendation> => {
+  return customFetch<MenuRecommendation>(getAnalyzeMenuUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(analyzeMenuBody),
+  });
+};
+
+export const getAnalyzeMenuMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeMenu>>,
+    TError,
+    { data: BodyType<AnalyzeMenuBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeMenu>>,
+  TError,
+  { data: BodyType<AnalyzeMenuBody> },
+  TContext
+> => {
+  const mutationKey = ["analyzeMenu"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeMenu>>,
+    { data: BodyType<AnalyzeMenuBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return analyzeMenu(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeMenuMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeMenu>>
+>;
+export type AnalyzeMenuMutationBody = BodyType<AnalyzeMenuBody>;
+export type AnalyzeMenuMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Analyze menu and recommend the best dish
+ */
+export const useAnalyzeMenu = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeMenu>>,
+    TError,
+    { data: BodyType<AnalyzeMenuBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeMenu>>,
+  TError,
+  { data: BodyType<AnalyzeMenuBody> },
+  TContext
+> => {
+  return useMutation(getAnalyzeMenuMutationOptions(options));
+};
+
+/**
+ * Returns the last 10 menu recommendations made
+ * @summary Get recent menu recommendations
+ */
+export const getGetMenuHistoryUrl = () => {
+  return `/api/menu/history`;
+};
+
+export const getMenuHistory = async (
+  options?: RequestInit,
+): Promise<MenuHistoryItem[]> => {
+  return customFetch<MenuHistoryItem[]>(getGetMenuHistoryUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMenuHistoryQueryKey = () => {
+  return [`/api/menu/history`] as const;
+};
+
+export const getGetMenuHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMenuHistory>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMenuHistory>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMenuHistoryQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMenuHistory>>> = ({
+    signal,
+  }) => getMenuHistory({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMenuHistory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetMenuHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMenuHistory>>
+>;
+export type GetMenuHistoryQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get recent menu recommendations
+ */
+
+export function useGetMenuHistory<
+  TData = Awaited<ReturnType<typeof getMenuHistory>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMenuHistory>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetMenuHistoryQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

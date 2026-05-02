@@ -8,3 +8,66 @@
 export interface HealthStatus {
   status: string;
 }
+
+/**
+ * How the user is feeling or what they are in the mood for
+ */
+export type AnalyzeMenuBodyMood =
+  (typeof AnalyzeMenuBodyMood)[keyof typeof AnalyzeMenuBodyMood];
+
+export const AnalyzeMenuBodyMood = {
+  hungry: "hungry",
+  light: "light",
+  adventurous: "adventurous",
+  comfort: "comfort",
+  healthy: "healthy",
+  indulgent: "indulgent",
+} as const;
+
+export interface AnalyzeMenuBody {
+  /** The full text of the menu, typed or pasted by the user */
+  menuText: string;
+  /** How the user is feeling or what they are in the mood for */
+  mood: AnalyzeMenuBodyMood;
+  /** Optional context about the restaurant type or cuisine */
+  cuisineContext?: string;
+  /** Optional dietary restrictions or preferences */
+  dietaryNotes?: string;
+}
+
+/**
+ * How confident the AI is in the recommendation
+ */
+export type MenuRecommendationConfidenceLevel =
+  (typeof MenuRecommendationConfidenceLevel)[keyof typeof MenuRecommendationConfidenceLevel];
+
+export const MenuRecommendationConfidenceLevel = {
+  certain: "certain",
+  strong: "strong",
+  good: "good",
+} as const;
+
+export interface MenuRecommendation {
+  id: string;
+  /** The name of the recommended dish exactly as it appears on the menu */
+  dishName: string;
+  /** A short punchy reason why THIS is the order, like a friend would say */
+  tagline: string;
+  /** 2-3 sentences explaining the recommendation with personality and specificity */
+  explanation: string;
+  /** A local's tip - like how to order it, what to pair it with, or what to avoid */
+  insiderTip: string;
+  /** How confident the AI is in the recommendation */
+  confidenceLevel: MenuRecommendationConfidenceLevel;
+  /** A backup option if the first recommendation doesn't land */
+  alternativedish: string;
+  createdAt: string;
+}
+
+export interface MenuHistoryItem {
+  id: string;
+  dishName: string;
+  tagline: string;
+  mood: string;
+  createdAt: string;
+}
