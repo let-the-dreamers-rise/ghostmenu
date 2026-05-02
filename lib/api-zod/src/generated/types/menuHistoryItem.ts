@@ -11,5 +11,9 @@ export interface MenuHistoryItem {
   dishName: string;
   tagline: string;
   mood: string;
+  /** The restaurant the recommendation is for, when provided */
+  restaurantName?: string;
+  /** The city / neighborhood, when provided */
+  location?: string;
   createdAt: Date;
 }

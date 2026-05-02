@@ -18,6 +18,7 @@ import type {
 
 import type {
   AnalyzeMenuBody,
+  ErrorResponse,
   HealthStatus,
   MenuHistoryItem,
   MenuRecommendation,
@@ -263,6 +264,95 @@ export function useGetMenuHistory<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetMenuHistoryQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Returns the full recommendation with local sources for deep-linking from history
+ * @summary Get a single menu recommendation by id
+ */
+export const getGetMenuRecommendationUrl = (id: string) => {
+  return `/api/menu/recommendations/${id}`;
+};
+
+export const getMenuRecommendation = async (
+  id: string,
+  options?: RequestInit,
+): Promise<MenuRecommendation> => {
+  return customFetch<MenuRecommendation>(getGetMenuRecommendationUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMenuRecommendationQueryKey = (id: string) => {
+  return [`/api/menu/recommendations/${id}`] as const;
+};
+
+export const getGetMenuRecommendationQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMenuRecommendation>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getMenuRecommendation>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetMenuRecommendationQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getMenuRecommendation>>
+  > = ({ signal }) => getMenuRecommendation(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMenuRecommendation>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetMenuRecommendationQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMenuRecommendation>>
+>;
+export type GetMenuRecommendationQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get a single menu recommendation by id
+ */
+
+export function useGetMenuRecommendation<
+  TData = Awaited<ReturnType<typeof getMenuRecommendation>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getMenuRecommendation>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetMenuRecommendationQueryOptions(id, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

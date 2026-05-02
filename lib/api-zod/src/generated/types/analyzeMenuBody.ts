@@ -16,4 +16,8 @@ export interface AnalyzeMenuBody {
   cuisineContext?: string;
   /** Optional dietary restrictions or preferences */
   dietaryNotes?: string;
+  /** Optional restaurant name to ground the recommendation in real local intel */
+  restaurantName?: string;
+  /** Optional city or neighborhood the restaurant is in (helps disambiguate when sourcing local intel) */
+  location?: string;
 }

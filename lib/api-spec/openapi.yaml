@@ -63,6 +63,32 @@ paths:
                 items:
                   $ref: "#/components/schemas/MenuHistoryItem"
 
+  /menu/recommendations/{id}:
+    get:
+      operationId: getMenuRecommendation
+      tags: [menu]
+      summary: Get a single menu recommendation by id
+      description: Returns the full recommendation with local sources for deep-linking from history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Recommendation detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuRecommendation"
+        "404":
+          description: Recommendation not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -72,6 +98,37 @@ components:
           type: string
       required:
         - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    LocalSource:
+      type: object
+      description: A real snippet of what locals say about the dish or restaurant
+      properties:
+        quote:
+          type: string
+          description: A short quote or paraphrase from a real local source
+        source:
+          type: string
+          enum: [reddit, yelp, blog, news]
+          description: The kind of source the snippet came from
+        sourceUrl:
+          type: string
+          description: A direct URL to the cited source
+        sourceTitle:
+          type: string
+          description: A human-readable title for the source (e.g., subreddit name, blog name, article headline)
+      required:
+        - quote
+        - source
+        - sourceUrl
+        - sourceTitle
 
     AnalyzeMenuBody:
       type: object
@@ -95,6 +152,12 @@ components:
         dietaryNotes:
           type: string
           description: Optional dietary restrictions or preferences
+        restaurantName:
+          type: string
+          description: Optional restaurant name to ground the recommendation in real local intel
+        location:
+          type: string
+          description: Optional city or neighborhood the restaurant is in (helps disambiguate when sourcing local intel)
       required:
         - menuText
         - mood
@@ -123,6 +186,29 @@ components:
         alternativedish:
           type: string
           description: A backup option if the first recommendation doesn't land
+        mood:
+          type: string
+          description: The mood the user picked when getting this recommendation
+        restaurantName:
+          type: string
+          description: The restaurant the recommendation is for, when provided or detected
+        location:
+          type: string
+          description: The city / neighborhood, when provided
+        localSources:
+          type: array
+          description: Real cited mentions from Reddit, Yelp, blogs, or local news that grounded this pick
+          items:
+            $ref: "#/components/schemas/LocalSource"
+        menuText:
+          type: string
+          description: The original menu text the user pasted, returned so the result page can pre-fill the form for "pick again"
+        cuisineContext:
+          type: string
+          description: The cuisine context the user supplied, returned for pre-fill
+        dietaryNotes:
+          type: string
+          description: The dietary notes the user supplied, returned for pre-fill
         createdAt:
           type: string
           format: date-time
@@ -134,6 +220,8 @@ components:
         - insiderTip
         - confidenceLevel
         - alternativedish
+        - mood
+        - localSources
         - createdAt
 
     MenuHistoryItem:
@@ -147,6 +235,12 @@ components:
           type: string
         mood:
           type: string
+        restaurantName:
+          type: string
+          description: The restaurant the recommendation is for, when provided
+        location:
+          type: string
+          description: The city / neighborhood, when provided
         createdAt:
           type: string
           format: date-time

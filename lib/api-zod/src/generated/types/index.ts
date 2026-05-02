@@ -8,7 +8,10 @@
 
 export * from "./analyzeMenuBody";
 export * from "./analyzeMenuBodyMood";
+export * from "./errorResponse";
 export * from "./healthStatus";
+export * from "./localSource";
+export * from "./localSourceSource";
 export * from "./menuHistoryItem";
 export * from "./menuRecommendation";
 export * from "./menuRecommendationConfidenceLevel";

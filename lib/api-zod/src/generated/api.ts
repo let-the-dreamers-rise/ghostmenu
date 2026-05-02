@@ -34,6 +34,18 @@ export const AnalyzeMenuBody = zod.object({
     .string()
     .optional()
     .describe("Optional dietary restrictions or preferences"),
+  restaurantName: zod
+    .string()
+    .optional()
+    .describe(
+      "Optional restaurant name to ground the recommendation in real local intel",
+    ),
+  location: zod
+    .string()
+    .optional()
+    .describe(
+      "Optional city or neighborhood the restaurant is in (helps disambiguate when sourcing local intel)",
+    ),
 });
 
 export const AnalyzeMenuResponse = zod.object({
@@ -64,6 +76,57 @@ export const AnalyzeMenuResponse = zod.object({
   alternativedish: zod
     .string()
     .describe("A backup option if the first recommendation doesn't land"),
+  mood: zod
+    .string()
+    .describe("The mood the user picked when getting this recommendation"),
+  restaurantName: zod
+    .string()
+    .optional()
+    .describe(
+      "The restaurant the recommendation is for, when provided or detected",
+    ),
+  location: zod
+    .string()
+    .optional()
+    .describe("The city \/ neighborhood, when provided"),
+  localSources: zod
+    .array(
+      zod
+        .object({
+          quote: zod
+            .string()
+            .describe("A short quote or paraphrase from a real local source"),
+          source: zod
+            .enum(["reddit", "yelp", "blog", "news"])
+            .describe("The kind of source the snippet came from"),
+          sourceUrl: zod.string().describe("A direct URL to the cited source"),
+          sourceTitle: zod
+            .string()
+            .describe(
+              "A human-readable title for the source (e.g., subreddit name, blog name, article headline)",
+            ),
+        })
+        .describe(
+          "A real snippet of what locals say about the dish or restaurant",
+        ),
+    )
+    .describe(
+      "Real cited mentions from Reddit, Yelp, blogs, or local news that grounded this pick",
+    ),
+  menuText: zod
+    .string()
+    .optional()
+    .describe(
+      'The original menu text the user pasted, returned so the result page can pre-fill the form for \"pick again\"',
+    ),
+  cuisineContext: zod
+    .string()
+    .optional()
+    .describe("The cuisine context the user supplied, returned for pre-fill"),
+  dietaryNotes: zod
+    .string()
+    .optional()
+    .describe("The dietary notes the user supplied, returned for pre-fill"),
   createdAt: zod.coerce.date(),
 });
 
@@ -76,6 +139,104 @@ export const GetMenuHistoryResponseItem = zod.object({
   dishName: zod.string(),
   tagline: zod.string(),
   mood: zod.string(),
+  restaurantName: zod
+    .string()
+    .optional()
+    .describe("The restaurant the recommendation is for, when provided"),
+  location: zod
+    .string()
+    .optional()
+    .describe("The city \/ neighborhood, when provided"),
   createdAt: zod.coerce.date(),
 });
 export const GetMenuHistoryResponse = zod.array(GetMenuHistoryResponseItem);
+
+/**
+ * Returns the full recommendation with local sources for deep-linking from history
+ * @summary Get a single menu recommendation by id
+ */
+export const GetMenuRecommendationParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const GetMenuRecommendationResponse = zod.object({
+  id: zod.string(),
+  dishName: zod
+    .string()
+    .describe(
+      "The name of the recommended dish exactly as it appears on the menu",
+    ),
+  tagline: zod
+    .string()
+    .describe(
+      "A short punchy reason why THIS is the order, like a friend would say",
+    ),
+  explanation: zod
+    .string()
+    .describe(
+      "2-3 sentences explaining the recommendation with personality and specificity",
+    ),
+  insiderTip: zod
+    .string()
+    .describe(
+      "A local's tip - like how to order it, what to pair it with, or what to avoid",
+    ),
+  confidenceLevel: zod
+    .enum(["certain", "strong", "good"])
+    .describe("How confident the AI is in the recommendation"),
+  alternativedish: zod
+    .string()
+    .describe("A backup option if the first recommendation doesn't land"),
+  mood: zod
+    .string()
+    .describe("The mood the user picked when getting this recommendation"),
+  restaurantName: zod
+    .string()
+    .optional()
+    .describe(
+      "The restaurant the recommendation is for, when provided or detected",
+    ),
+  location: zod
+    .string()
+    .optional()
+    .describe("The city \/ neighborhood, when provided"),
+  localSources: zod
+    .array(
+      zod
+        .object({
+          quote: zod
+            .string()
+            .describe("A short quote or paraphrase from a real local source"),
+          source: zod
+            .enum(["reddit", "yelp", "blog", "news"])
+            .describe("The kind of source the snippet came from"),
+          sourceUrl: zod.string().describe("A direct URL to the cited source"),
+          sourceTitle: zod
+            .string()
+            .describe(
+              "A human-readable title for the source (e.g., subreddit name, blog name, article headline)",
+            ),
+        })
+        .describe(
+          "A real snippet of what locals say about the dish or restaurant",
+        ),
+    )
+    .describe(
+      "Real cited mentions from Reddit, Yelp, blogs, or local news that grounded this pick",
+    ),
+  menuText: zod
+    .string()
+    .optional()
+    .describe(
+      'The original menu text the user pasted, returned so the result page can pre-fill the form for \"pick again\"',
+    ),
+  cuisineContext: zod
+    .string()
+    .optional()
+    .describe("The cuisine context the user supplied, returned for pre-fill"),
+  dietaryNotes: zod
+    .string()
+    .optional()
+    .describe("The dietary notes the user supplied, returned for pre-fill"),
+  createdAt: zod.coerce.date(),
+});

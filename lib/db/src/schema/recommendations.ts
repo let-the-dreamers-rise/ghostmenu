@@ -1,6 +1,13 @@
-import { pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+
+export interface LocalSourceRecord {
+  quote: string;
+  source: "reddit" | "yelp" | "blog" | "news";
+  sourceUrl: string;
+  sourceTitle: string;
+}
 
 export const recommendationsTable = pgTable("recommendations", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -14,9 +21,19 @@ export const recommendationsTable = pgTable("recommendations", {
   menuText: text("menu_text").notNull(),
   cuisineContext: text("cuisine_context"),
   dietaryNotes: text("dietary_notes"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  restaurantName: text("restaurant_name"),
+  location: text("location"),
+  localSources: jsonb("local_sources")
+    .$type<LocalSourceRecord[]>()
+    .notNull()
+    .default([]),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
 });
 
-export const insertRecommendationSchema = createInsertSchema(recommendationsTable).omit({ id: true, createdAt: true });
+export const insertRecommendationSchema = createInsertSchema(
+  recommendationsTable,
+).omit({ id: true, createdAt: true });
 export type InsertRecommendation = z.infer<typeof insertRecommendationSchema>;
 export type Recommendation = typeof recommendationsTable.$inferSelect;

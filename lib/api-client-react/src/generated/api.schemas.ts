@@ -9,6 +9,37 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface ErrorResponse {
+  error: string;
+}
+
+/**
+ * The kind of source the snippet came from
+ */
+export type LocalSourceSource =
+  (typeof LocalSourceSource)[keyof typeof LocalSourceSource];
+
+export const LocalSourceSource = {
+  reddit: "reddit",
+  yelp: "yelp",
+  blog: "blog",
+  news: "news",
+} as const;
+
+/**
+ * A real snippet of what locals say about the dish or restaurant
+ */
+export interface LocalSource {
+  /** A short quote or paraphrase from a real local source */
+  quote: string;
+  /** The kind of source the snippet came from */
+  source: LocalSourceSource;
+  /** A direct URL to the cited source */
+  sourceUrl: string;
+  /** A human-readable title for the source (e.g., subreddit name, blog name, article headline) */
+  sourceTitle: string;
+}
+
 /**
  * How the user is feeling or what they are in the mood for
  */
@@ -33,6 +64,10 @@ export interface AnalyzeMenuBody {
   cuisineContext?: string;
   /** Optional dietary restrictions or preferences */
   dietaryNotes?: string;
+  /** Optional restaurant name to ground the recommendation in real local intel */
+  restaurantName?: string;
+  /** Optional city or neighborhood the restaurant is in (helps disambiguate when sourcing local intel) */
+  location?: string;
 }
 
 /**
@@ -61,6 +96,20 @@ export interface MenuRecommendation {
   confidenceLevel: MenuRecommendationConfidenceLevel;
   /** A backup option if the first recommendation doesn't land */
   alternativedish: string;
+  /** The mood the user picked when getting this recommendation */
+  mood: string;
+  /** The restaurant the recommendation is for, when provided or detected */
+  restaurantName?: string;
+  /** The city / neighborhood, when provided */
+  location?: string;
+  /** Real cited mentions from Reddit, Yelp, blogs, or local news that grounded this pick */
+  localSources: LocalSource[];
+  /** The original menu text the user pasted, returned so the result page can pre-fill the form for "pick again" */
+  menuText?: string;
+  /** The cuisine context the user supplied, returned for pre-fill */
+  cuisineContext?: string;
+  /** The dietary notes the user supplied, returned for pre-fill */
+  dietaryNotes?: string;
   createdAt: string;
 }
 
@@ -69,5 +118,9 @@ export interface MenuHistoryItem {
   dishName: string;
   tagline: string;
   mood: string;
+  /** The restaurant the recommendation is for, when provided */
+  restaurantName?: string;
+  /** The city / neighborhood, when provided */
+  location?: string;
   createdAt: string;
 }

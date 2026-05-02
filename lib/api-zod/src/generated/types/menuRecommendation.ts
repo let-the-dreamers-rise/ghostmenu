@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { LocalSource } from "./localSource";
 import type { MenuRecommendationConfidenceLevel } from "./menuRecommendationConfidenceLevel";
 
 export interface MenuRecommendation {
@@ -21,5 +22,19 @@ export interface MenuRecommendation {
   confidenceLevel: MenuRecommendationConfidenceLevel;
   /** A backup option if the first recommendation doesn't land */
   alternativedish: string;
+  /** The mood the user picked when getting this recommendation */
+  mood: string;
+  /** The restaurant the recommendation is for, when provided or detected */
+  restaurantName?: string;
+  /** The city / neighborhood, when provided */
+  location?: string;
+  /** Real cited mentions from Reddit, Yelp, blogs, or local news that grounded this pick */
+  localSources: LocalSource[];
+  /** The original menu text the user pasted, returned so the result page can pre-fill the form for "pick again" */
+  menuText?: string;
+  /** The cuisine context the user supplied, returned for pre-fill */
+  cuisineContext?: string;
+  /** The dietary notes the user supplied, returned for pre-fill */
+  dietaryNotes?: string;
   createdAt: Date;
 }
