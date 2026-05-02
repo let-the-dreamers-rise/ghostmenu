@@ -208,7 +208,7 @@ export default function Table() {
   return (
     <div className="mx-auto max-w-2xl px-4 pb-16 pt-6">
       <Button asChild variant="ghost" size="sm" className="-ml-2">
-        <Link href="/">
+        <Link href="/order">
           <ArrowLeft className="h-4 w-4" />
           Back
         </Link>

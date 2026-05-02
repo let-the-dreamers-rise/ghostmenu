@@ -48,7 +48,7 @@ export default function History() {
               </p>
             </div>
             <Button asChild>
-              <Link href="/">Pick something to order</Link>
+              <Link href="/order">Pick something to order</Link>
             </Button>
           </CardContent>
         </Card>

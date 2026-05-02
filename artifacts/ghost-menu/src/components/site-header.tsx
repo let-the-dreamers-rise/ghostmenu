@@ -1,15 +1,30 @@
 import { Link, useLocation } from "wouter";
 import { GhostMenuLogo } from "./ghost-mark";
+import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/", label: "Order", match: (p: string) => p === "/" || p.startsWith("/result") },
+  {
+    href: "/order",
+    label: "Order",
+    match: (p: string) => p === "/order" || p.startsWith("/result"),
+  },
   { href: "/table", label: "Table", match: (p: string) => p.startsWith("/table") },
-  { href: "/history", label: "History", match: (p: string) => p.startsWith("/history") },
+  {
+    href: "/history",
+    label: "History",
+    match: (p: string) => p.startsWith("/history"),
+  },
+  {
+    href: "/pricing",
+    label: "Pricing",
+    match: (p: string) => p.startsWith("/pricing"),
+  },
 ];
 
 export function SiteHeader() {
   const [location] = useLocation();
+  const isLanding = location === "/";
   return (
     <header className="border-b border-border/60 bg-background/80 backdrop-blur sticky top-0 z-30">
       <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
@@ -24,7 +39,7 @@ export function SiteHeader() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "rounded-md px-3 py-1.5 transition-colors",
+                  "hidden rounded-md px-3 py-1.5 transition-colors sm:inline-block",
                   active
                     ? "text-foreground font-medium"
                     : "text-muted-foreground hover:text-foreground",
@@ -34,6 +49,14 @@ export function SiteHeader() {
               </Link>
             );
           })}
+          <Button
+            asChild
+            size="sm"
+            variant={isLanding ? "default" : "outline"}
+            className="ml-1"
+          >
+            <Link href="/order">Order now</Link>
+          </Button>
         </nav>
       </div>
     </header>

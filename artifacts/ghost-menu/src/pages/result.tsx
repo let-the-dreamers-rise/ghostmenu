@@ -85,7 +85,7 @@ export default function Result() {
     <div className="mx-auto max-w-2xl px-4 pb-16 pt-6">
       <div className="mb-6 flex items-center justify-between">
         <Button asChild variant="ghost" size="sm" className="-ml-2">
-          <Link href="/">
+          <Link href="/order">
             <ArrowLeft className="h-4 w-4" />
             Back
           </Link>
@@ -245,7 +245,7 @@ export default function Result() {
               ...(data.dietaryNotes ? { dietaryNotes: data.dietaryNotes } : {}),
             };
             saveDraft(seed);
-            navigate("/");
+            navigate("/order");
           }}
           data-testid="button-pick-again"
         >
