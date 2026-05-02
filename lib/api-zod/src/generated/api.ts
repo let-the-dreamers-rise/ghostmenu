@@ -46,6 +46,18 @@ export const AnalyzeMenuBody = zod.object({
     .describe(
       "Optional city or neighborhood the restaurant is in (helps disambiguate when sourcing local intel)",
     ),
+  refineFromId: zod
+    .string()
+    .optional()
+    .describe(
+      "Optional id of a previous recommendation to refine — server will avoid the same dish and apply refineDirective",
+    ),
+  refineDirective: zod
+    .string()
+    .optional()
+    .describe(
+      'Optional natural-language refinement directive (e.g. \"lighter\", \"cheaper\", \"different protein\", \"no spice\", \"vegetarian only\")',
+    ),
 });
 
 export const AnalyzeMenuResponse = zod.object({
@@ -119,6 +131,37 @@ export const AnalyzeMenuResponse = zod.object({
     .describe(
       "AI-generated photoreal image of the recommended dish, as a data URL, when available",
     ),
+  flags: zod
+    .array(zod.string())
+    .describe(
+      'Short tags about the dish (e.g. \"vegetarian\", \"contains shellfish\", \"spicy\", \"gluten-aware\", \"rich\")',
+    ),
+  whatYoullTaste: zod
+    .array(zod.string())
+    .describe(
+      'Three short flavor \/ texture descriptors (e.g. \"smoky\", \"bright acid\", \"creamy\")',
+    ),
+  pairing: zod
+    .object({
+      name: zod
+        .string()
+        .describe(
+          "Name of the pairing — verbatim from the menu when possible, otherwise a generic suggestion",
+        ),
+      note: zod.string().describe("One short sentence explaining why it works"),
+    })
+    .optional()
+    .describe("A drink (or side) pairing for the recommended dish"),
+  priceEstimate: zod
+    .string()
+    .optional()
+    .describe(
+      'Visible menu price (e.g. \"$24\") or a rough tier (\"$$\") if unclear',
+    ),
+  whoShouldSkip: zod
+    .string()
+    .optional()
+    .describe("Honest one-liner about who would NOT love this pick"),
   menuText: zod
     .string()
     .optional()
@@ -339,6 +382,37 @@ export const GetMenuRecommendationResponse = zod.object({
     .describe(
       "AI-generated photoreal image of the recommended dish, as a data URL, when available",
     ),
+  flags: zod
+    .array(zod.string())
+    .describe(
+      'Short tags about the dish (e.g. \"vegetarian\", \"contains shellfish\", \"spicy\", \"gluten-aware\", \"rich\")',
+    ),
+  whatYoullTaste: zod
+    .array(zod.string())
+    .describe(
+      'Three short flavor \/ texture descriptors (e.g. \"smoky\", \"bright acid\", \"creamy\")',
+    ),
+  pairing: zod
+    .object({
+      name: zod
+        .string()
+        .describe(
+          "Name of the pairing — verbatim from the menu when possible, otherwise a generic suggestion",
+        ),
+      note: zod.string().describe("One short sentence explaining why it works"),
+    })
+    .optional()
+    .describe("A drink (or side) pairing for the recommended dish"),
+  priceEstimate: zod
+    .string()
+    .optional()
+    .describe(
+      'Visible menu price (e.g. \"$24\") or a rough tier (\"$$\") if unclear',
+    ),
+  whoShouldSkip: zod
+    .string()
+    .optional()
+    .describe("Honest one-liner about who would NOT love this pick"),
   menuText: zod
     .string()
     .optional()

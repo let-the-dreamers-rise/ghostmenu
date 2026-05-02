@@ -210,6 +210,12 @@ components:
         location:
           type: string
           description: Optional city or neighborhood the restaurant is in (helps disambiguate when sourcing local intel)
+        refineFromId:
+          type: string
+          description: Optional id of a previous recommendation to refine — server will avoid the same dish and apply refineDirective
+        refineDirective:
+          type: string
+          description: Optional natural-language refinement directive (e.g. "lighter", "cheaper", "different protein", "no spice", "vegetarian only")
       required:
         - menuText
         - mood
@@ -324,6 +330,20 @@ components:
         - sharedReason
         - balanceNote
 
+    Pairing:
+      type: object
+      description: A drink (or side) pairing for the recommended dish
+      properties:
+        name:
+          type: string
+          description: Name of the pairing — verbatim from the menu when possible, otherwise a generic suggestion
+        note:
+          type: string
+          description: One short sentence explaining why it works
+      required:
+        - name
+        - note
+
     MenuRecommendation:
       type: object
       properties:
@@ -365,6 +385,24 @@ components:
         dishImageDataUrl:
           type: string
           description: AI-generated photoreal image of the recommended dish, as a data URL, when available
+        flags:
+          type: array
+          description: Short tags about the dish (e.g. "vegetarian", "contains shellfish", "spicy", "gluten-aware", "rich")
+          items:
+            type: string
+        whatYoullTaste:
+          type: array
+          description: Three short flavor / texture descriptors (e.g. "smoky", "bright acid", "creamy")
+          items:
+            type: string
+        pairing:
+          $ref: "#/components/schemas/Pairing"
+        priceEstimate:
+          type: string
+          description: Visible menu price (e.g. "$24") or a rough tier ("$$") if unclear
+        whoShouldSkip:
+          type: string
+          description: Honest one-liner about who would NOT love this pick
         menuText:
           type: string
           description: The original menu text the user pasted, returned so the result page can pre-fill the form for "pick again"
@@ -387,6 +425,8 @@ components:
         - alternativedish
         - mood
         - localSources
+        - flags
+        - whatYoullTaste
         - createdAt
 
     MenuHistoryItem:

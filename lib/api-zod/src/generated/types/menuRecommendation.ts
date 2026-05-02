@@ -7,6 +7,7 @@
  */
 import type { LocalSource } from "./localSource";
 import type { MenuRecommendationConfidenceLevel } from "./menuRecommendationConfidenceLevel";
+import type { Pairing } from "./pairing";
 
 export interface MenuRecommendation {
   id: string;
@@ -32,6 +33,15 @@ export interface MenuRecommendation {
   localSources: LocalSource[];
   /** AI-generated photoreal image of the recommended dish, as a data URL, when available */
   dishImageDataUrl?: string;
+  /** Short tags about the dish (e.g. "vegetarian", "contains shellfish", "spicy", "gluten-aware", "rich") */
+  flags: string[];
+  /** Three short flavor / texture descriptors (e.g. "smoky", "bright acid", "creamy") */
+  whatYoullTaste: string[];
+  pairing?: Pairing;
+  /** Visible menu price (e.g. "$24") or a rough tier ("$$") if unclear */
+  priceEstimate?: string;
+  /** Honest one-liner about who would NOT love this pick */
+  whoShouldSkip?: string;
   /** The original menu text the user pasted, returned so the result page can pre-fill the form for "pick again" */
   menuText?: string;
   /** The cuisine context the user supplied, returned for pre-fill */

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
 import {
   AnalyzeMenuBodyMood,
+  useAnalyzeMenu,
   useGetMenuRecommendation,
   type AnalyzeMenuBody,
 } from "@workspace/api-client-react";
@@ -14,13 +15,18 @@ import {
   AlertCircle,
   ArrowLeft,
   Check,
+  ConciergeBell,
   ExternalLink,
   Lightbulb,
+  Loader2,
   Share2,
+  Wine,
 } from "lucide-react";
 import { LoadingState } from "@/components/loading-state";
 import { SourceIcon, sourceLabel } from "@/components/source-icon";
+import { ShowServerDialog } from "@/components/show-server-dialog";
 import { confidenceLabel, moodEmoji, moodLabel } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 const CONFIDENCE_TONE: Record<string, string> = {
   certain: "bg-primary text-primary-foreground",
@@ -28,12 +34,67 @@ const CONFIDENCE_TONE: Record<string, string> = {
   good: "bg-secondary text-secondary-foreground",
 };
 
+const REFINEMENTS: { directive: string; label: string }[] = [
+  { directive: "lighter — pick a less heavy dish", label: "Lighter" },
+  { directive: "cheaper — pick a less expensive dish", label: "Cheaper" },
+  {
+    directive: "different protein from the previous pick",
+    label: "Different protein",
+  },
+  { directive: "more adventurous — be bolder", label: "More adventurous" },
+  { directive: "more indulgent — go richer", label: "More indulgent" },
+  {
+    directive: "vegetarian only — no meat or fish",
+    label: "Vegetarian only",
+  },
+  { directive: "no spice — keep it mild", label: "No spice" },
+];
+
+function flagTone(flag: string): string {
+  const f = flag.toLowerCase();
+  if (
+    f.includes("contains") ||
+    f === "raw" ||
+    f === "spicy" ||
+    f === "rich"
+  ) {
+    return "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300";
+  }
+  if (f === "vegetarian" || f === "vegan" || f === "gluten-aware" || f === "light") {
+    return "border-emerald-600/40 bg-emerald-600/10 text-emerald-700 dark:text-emerald-300";
+  }
+  return "border-border bg-card text-muted-foreground";
+}
+
 export default function Result() {
   const params = useParams<{ id: string }>();
   const [, navigate] = useLocation();
   const id = params.id;
   const { data, isLoading, isError, error } = useGetMenuRecommendation(id);
   const [copied, setCopied] = useState(false);
+  const [serverOpen, setServerOpen] = useState(false);
+  const [refineErr, setRefineErr] = useState<string | null>(null);
+  const [activeRefine, setActiveRefine] = useState<string | null>(null);
+
+  const refine = useAnalyzeMenu({
+    mutation: {
+      onSuccess: (next) => {
+        setActiveRefine(null);
+        navigate(`/result/${next.id}`);
+      },
+      onError: (err: unknown) => {
+        setActiveRefine(null);
+        let msg = "Couldn't refine right now.";
+        if (err && typeof err === "object" && "data" in err) {
+          const d = (err as { data?: { error?: unknown } }).data;
+          if (d && typeof d.error === "string") msg = d.error;
+        } else if (err instanceof Error) {
+          msg = err.message;
+        }
+        setRefineErr(msg);
+      },
+    },
+  });
 
   if (isLoading) return <LoadingState />;
 
@@ -79,7 +140,31 @@ export default function Result() {
     }
   }
 
+  function onRefine(directive: string, label: string) {
+    if (!data) return;
+    setRefineErr(null);
+    setActiveRefine(label);
+    const moodValues = Object.values(AnalyzeMenuBodyMood) as string[];
+    const seedMood = moodValues.includes(data.mood)
+      ? (data.mood as AnalyzeMenuBody["mood"])
+      : AnalyzeMenuBodyMood.hungry;
+    const body: AnalyzeMenuBody = {
+      menuText: data.menuText ?? "",
+      mood: seedMood,
+      refineFromId: data.id,
+      refineDirective: directive,
+      ...(data.restaurantName ? { restaurantName: data.restaurantName } : {}),
+      ...(data.location ? { location: data.location } : {}),
+      ...(data.cuisineContext ? { cuisineContext: data.cuisineContext } : {}),
+      ...(data.dietaryNotes ? { dietaryNotes: data.dietaryNotes } : {}),
+    };
+    refine.mutate({ data: body });
+  }
+
   const tone = CONFIDENCE_TONE[data.confidenceLevel] ?? "bg-secondary";
+  const tasting = data.whatYoullTaste ?? [];
+  const flags = data.flags ?? [];
+  const isRefining = refine.isPending;
 
   return (
     <div className="mx-auto max-w-2xl px-4 pb-16 pt-6">
@@ -106,6 +191,11 @@ export default function Result() {
             <span className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-muted-foreground">
               {moodEmoji(data.mood)} {moodLabel(data.mood)}
             </span>
+            {data.priceEstimate ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 font-medium text-foreground">
+                {data.priceEstimate}
+              </span>
+            ) : null}
             {data.restaurantName ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-muted-foreground">
                 {data.restaurantName}
@@ -123,6 +213,22 @@ export default function Result() {
           >
             {data.dishName}
           </h1>
+
+          {flags.length > 0 ? (
+            <div className="mt-3 flex flex-wrap gap-1.5" data-testid="result-flags">
+              {flags.map((f) => (
+                <span
+                  key={f}
+                  className={cn(
+                    "rounded-full border px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide",
+                    flagTone(f),
+                  )}
+                >
+                  {f}
+                </span>
+              ))}
+            </div>
+          ) : null}
 
           {data.dishImageDataUrl ? (
             <figure className="mt-6 overflow-hidden rounded-2xl border border-border bg-muted">
@@ -146,6 +252,25 @@ export default function Result() {
             {data.explanation}
           </p>
 
+          {tasting.length > 0 ? (
+            <div className="mt-6">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                What you'll taste
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {tasting.map((t, i) => (
+                  <span
+                    key={`${t}-${i}`}
+                    className="rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1 font-serif text-sm italic text-foreground"
+                    data-testid={`tasting-${i}`}
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           <div className="mt-6 rounded-xl border border-accent/40 bg-accent/10 p-4">
             <div className="flex items-start gap-3">
               <Lightbulb className="mt-0.5 h-5 w-5 flex-shrink-0 text-accent" />
@@ -159,25 +284,119 @@ export default function Result() {
               </div>
             </div>
           </div>
+
+          <Button
+            type="button"
+            variant="default"
+            className="mt-5 w-full"
+            size="lg"
+            onClick={() => setServerOpen(true)}
+            data-testid="button-show-server"
+          >
+            <ConciergeBell className="h-4 w-4" />
+            Show this to your server
+          </Button>
         </CardContent>
       </Card>
 
-      {/* Backup */}
-      <Card className="mt-4">
-        <CardContent className="flex items-start gap-3 p-5">
-          <Badge variant="secondary" className="mt-0.5 shrink-0">
-            Backup
-          </Badge>
-          <div>
-            <p className="font-medium text-foreground" data-testid="result-alternative">
-              {data.alternativedish}
-            </p>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              If the first pick isn't speaking to you.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Pairing */}
+      {data.pairing ? (
+        <Card className="mt-4 border-primary/20" data-testid="result-pairing">
+          <CardContent className="flex items-start gap-3 p-5">
+            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Wine className="h-4 w-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Pair it with
+              </p>
+              <p className="mt-0.5 font-serif text-xl font-semibold text-foreground">
+                {data.pairing.name}
+              </p>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                {data.pairing.note}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* Backup + Skip */}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <Card>
+          <CardContent className="flex items-start gap-3 p-5">
+            <Badge variant="secondary" className="mt-0.5 shrink-0">
+              Backup
+            </Badge>
+            <div>
+              <p className="font-medium text-foreground" data-testid="result-alternative">
+                {data.alternativedish}
+              </p>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                If the first pick isn't speaking to you.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+        {data.whoShouldSkip ? (
+          <Card>
+            <CardContent className="flex items-start gap-3 p-5">
+              <Badge variant="outline" className="mt-0.5 shrink-0 border-amber-500/40 text-amber-700 dark:text-amber-300">
+                Skip if
+              </Badge>
+              <div>
+                <p className="text-sm leading-relaxed text-foreground" data-testid="result-skip">
+                  {data.whoShouldSkip}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
+      </div>
+
+      {/* Refinement */}
+      <section className="mt-8" data-testid="refinement-section">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="font-serif text-xl font-semibold">
+            Not feeling it? Refine.
+          </h2>
+          {isRefining ? (
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Re-picking…
+            </span>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {REFINEMENTS.map((r) => {
+            const active = activeRefine === r.label;
+            return (
+              <button
+                key={r.label}
+                type="button"
+                disabled={isRefining}
+                onClick={() => onRefine(r.directive, r.label)}
+                data-testid={`refine-${r.label.toLowerCase().replace(/\s+/g, "-")}`}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-all",
+                  active
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-background text-foreground hover:border-primary/40",
+                  isRefining && !active && "opacity-50",
+                )}
+              >
+                {active ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                {r.label}
+              </button>
+            );
+          })}
+        </div>
+        {refineErr ? (
+          <Alert variant="destructive" className="mt-3">
+            <AlertDescription>{refineErr}</AlertDescription>
+          </Alert>
+        ) : null}
+      </section>
 
       {/* Locals say */}
       <section className="mt-8">
@@ -230,8 +449,6 @@ export default function Result() {
           variant="outline"
           className="flex-1"
           onClick={() => {
-            // Seed the home form from the persisted recommendation so
-            // "pick again" works even from a deep link or another device.
             const moodValues = Object.values(AnalyzeMenuBodyMood) as string[];
             const seedMood = moodValues.includes(data.mood)
               ? (data.mood as AnalyzeMenuBody["mood"])
@@ -249,12 +466,21 @@ export default function Result() {
           }}
           data-testid="button-pick-again"
         >
-          Pick again for another mood
+          Edit menu and re-pick
         </Button>
         <Button asChild className="flex-1">
           <Link href="/history">See recent picks</Link>
         </Button>
       </div>
+
+      <ShowServerDialog
+        open={serverOpen}
+        onOpenChange={setServerOpen}
+        dishName={data.dishName}
+        insiderTip={data.insiderTip}
+        pairingName={data.pairing?.name}
+        restaurantName={data.restaurantName}
+      />
     </div>
   );
 }

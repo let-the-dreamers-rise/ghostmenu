@@ -9,6 +9,11 @@ export interface LocalSourceRecord {
   sourceTitle: string;
 }
 
+export interface PairingRecord {
+  name: string;
+  note: string;
+}
+
 export const recommendationsTable = pgTable("recommendations", {
   id: uuid("id").primaryKey().defaultRandom(),
   dishName: text("dish_name").notNull(),
@@ -28,6 +33,11 @@ export const recommendationsTable = pgTable("recommendations", {
     .notNull()
     .default([]),
   dishImageDataUrl: text("dish_image_data_url"),
+  flags: jsonb("flags").$type<string[]>().notNull().default([]),
+  whatYoullTaste: jsonb("what_youll_taste").$type<string[]>().notNull().default([]),
+  pairing: jsonb("pairing").$type<PairingRecord | null>(),
+  priceEstimate: text("price_estimate"),
+  whoShouldSkip: text("who_should_skip"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
@@ -38,3 +48,4 @@ export const insertRecommendationSchema = createInsertSchema(
 ).omit({ id: true, createdAt: true });
 export type InsertRecommendation = z.infer<typeof insertRecommendationSchema>;
 export type Recommendation = typeof recommendationsTable.$inferSelect;
+export type { PairingRecord as Pairing };

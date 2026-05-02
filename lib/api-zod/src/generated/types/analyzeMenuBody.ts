@@ -20,4 +20,8 @@ export interface AnalyzeMenuBody {
   restaurantName?: string;
   /** Optional city or neighborhood the restaurant is in (helps disambiguate when sourcing local intel) */
   location?: string;
+  /** Optional id of a previous recommendation to refine — server will avoid the same dish and apply refineDirective */
+  refineFromId?: string;
+  /** Optional natural-language refinement directive (e.g. "lighter", "cheaper", "different protein", "no spice", "vegetarian only") */
+  refineDirective?: string;
 }

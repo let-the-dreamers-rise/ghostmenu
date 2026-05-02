@@ -20,5 +20,6 @@ export * from "./menuRecommendation";
 export * from "./menuRecommendationConfidenceLevel";
 export * from "./ocrMenuBody";
 export * from "./ocrMenuResponse";
+export * from "./pairing";
 export * from "./tableOrder";
 export * from "./tablePick";

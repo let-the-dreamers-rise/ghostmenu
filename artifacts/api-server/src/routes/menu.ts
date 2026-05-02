@@ -44,6 +44,11 @@ function shapeRecommendation(row: typeof recommendationsTable.$inferSelect) {
     location: row.location ?? undefined,
     localSources: (row.localSources ?? []) as LocalSourceRecord[],
     dishImageDataUrl: row.dishImageDataUrl ?? undefined,
+    flags: row.flags ?? [],
+    whatYoullTaste: row.whatYoullTaste ?? [],
+    pairing: row.pairing ?? undefined,
+    priceEstimate: row.priceEstimate ?? undefined,
+    whoShouldSkip: row.whoShouldSkip ?? undefined,
     menuText: row.menuText,
     cuisineContext: row.cuisineContext ?? undefined,
     dietaryNotes: row.dietaryNotes ?? undefined,
@@ -83,6 +88,30 @@ router.post(
 
     const restaurantName = body.restaurantName?.trim();
     const location = body.location?.trim();
+
+    // Refinement: load the previous pick so the model can avoid it and
+    // honor the directive while staying within the same menu/restaurant.
+    let previousPick: { dishName: string; alternativedish: string } | undefined;
+    if (body.refineFromId) {
+      if (!/^[0-9a-f-]{36}$/i.test(body.refineFromId)) {
+        throw new HttpError(400, "Invalid refineFromId.", "invalid_refine_id");
+      }
+      const [prevRow] = await db
+        .select()
+        .from(recommendationsTable)
+        .where(eq(recommendationsTable.id, body.refineFromId));
+      if (!prevRow) {
+        throw new HttpError(
+          404,
+          "Couldn't find the previous pick to refine from.",
+          "refine_source_missing",
+        );
+      }
+      previousPick = {
+        dishName: prevRow.dishName,
+        alternativedish: prevRow.alternativedish,
+      };
+    }
 
     let localSources: LocalSourceRecord[] = [];
     if (restaurantName) {
@@ -129,6 +158,8 @@ router.post(
         restaurantName: restaurantName || undefined,
         location: location || undefined,
         localSources,
+        previousPick,
+        refineDirective: body.refineDirective,
       },
       req.log,
     );
@@ -179,6 +210,11 @@ router.post(
         location: location || null,
         localSources: persistedSources,
         dishImageDataUrl: dishImageDataUrl ?? null,
+        flags: draft.flags,
+        whatYoullTaste: draft.whatYoullTaste,
+        pairing: draft.pairing,
+        priceEstimate: draft.priceEstimate ?? null,
+        whoShouldSkip: draft.whoShouldSkip ?? null,
       })
       .returning();
 

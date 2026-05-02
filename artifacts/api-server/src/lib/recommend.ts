@@ -1,5 +1,5 @@
 import { openai } from "@workspace/integrations-openai-ai-server";
-import type { LocalSourceRecord } from "@workspace/db";
+import type { LocalSourceRecord, PairingRecord } from "@workspace/db";
 import type { Logger } from "pino";
 
 export type Mood =
@@ -12,6 +12,11 @@ export type Mood =
 
 export type Confidence = "certain" | "strong" | "good";
 
+export interface PreviousPick {
+  dishName: string;
+  alternativedish: string;
+}
+
 export interface RecommendationDraft {
   dishName: string;
   tagline: string;
@@ -19,6 +24,11 @@ export interface RecommendationDraft {
   insiderTip: string;
   confidenceLevel: Confidence;
   alternativedish: string;
+  flags: string[];
+  whatYoullTaste: string[];
+  pairing: PairingRecord | null;
+  priceEstimate: string | null;
+  whoShouldSkip: string | null;
   usedSources: LocalSourceRecord[];
 }
 
@@ -30,20 +40,39 @@ interface RecommendInput {
   restaurantName?: string | undefined;
   location?: string | undefined;
   localSources: LocalSourceRecord[];
+  previousPick?: PreviousPick | undefined;
+  refineDirective?: string | undefined;
 }
 
-const SYSTEM = `You are a confident, opinionated local friend who tells someone exactly what to order.
+const SYSTEM = `You are a confident, opinionated local friend who tells someone exactly what to order — with the depth of a sommelier and the honesty of a regular.
 You do NOT hedge. You speak with personality and specificity. You sound like a real person, not a chatbot.
 You are given a menu (verbatim text), the diner's mood, optional dietary notes, and a list of REAL snippets locals have said about this restaurant.
 
 Strict rules:
-- The recommended dishName MUST be copied verbatim from the menu text the user provided. Do not invent dish names.
-- The alternativedish MUST also be copied verbatim from the menu.
+- The recommended dishName MUST be the SHORTEST substring of the menu text that uniquely names the dish — usually just the dish title or first 1–4 words BEFORE any "—", "-", ":", description, or price. For example, if the menu says "Wiseguy — wood-roasted onion, smoked mozzarella, fennel sausage. $20", dishName must be "Wiseguy", NOT the whole line.
+- Do not invent dish names. The substring must appear verbatim (case- and whitespace-insensitive) in the menu.
+- The alternativedish follows the same shortest-substring rule and MUST be different from dishName.
 - If localSources are provided, your recommendation should be informed by them. Cite them by including the indexes (1-based) of the sources you actually leaned on, in a "usedSourceIndexes" array.
 - If localSources is empty, base the pick on the menu and mood; usedSourceIndexes must be [].
 - Respect dietaryNotes strictly — never recommend something that violates them.
+- If a previousPick is provided, you MUST recommend a DIFFERENT dish than previousPick.dishName. Apply the refineDirective faithfully.
 - Confidence: "certain" = locals strongly back this dish; "strong" = clear menu standout that fits the mood; "good" = best available match but not obvious.
-- Output ONLY a JSON object — no prose around it.`;
+
+Required output fields (all required, JSON object only):
+- dishName: verbatim menu name
+- tagline: one short punchy line a friend would say
+- explanation: 2-3 sentences with personality and specificity
+- insiderTip: how a regular orders it (mods, sides, sauce on side, pacing)
+- confidenceLevel: "certain" | "strong" | "good"
+- alternativedish: verbatim backup, different from dishName
+- usedSourceIndexes: array of 1-based ints from localSources, [] if none
+- flags: array of short tags. Use ONLY these where applicable: "vegetarian","vegan","gluten-aware","contains-dairy","contains-shellfish","contains-nuts","spicy","rich","light","sharable","raw"
+- whatYoullTaste: exactly 3 short descriptors (1-3 words each) about flavor / texture (e.g. "smoky", "bright acid", "creamy", "crunchy crust")
+- pairing: { name, note }. Prefer something on the menu's drinks list when present (verbatim). Otherwise a generic pairing ("a hoppy IPA", "espresso"). Note is one short sentence on why it works.
+- priceEstimate: the visible menu price for this dish (e.g. "$24") if you can find it in the menu text, otherwise a "$" / "$$" / "$$$" / "$$$$" tier guess.
+- whoShouldSkip: honest one-liner about who would NOT love this dish. Be specific.
+
+Output ONLY a JSON object, no prose around it.`;
 
 function localSourcesBlock(sources: LocalSourceRecord[]): string {
   if (sources.length === 0) return "Local sources: (none)";
@@ -61,6 +90,17 @@ function buildPrompt(input: RecommendInput): string {
   if (input.cuisineContext) parts.push(`Cuisine context: ${input.cuisineContext}`);
   if (input.restaurantName) parts.push(`Restaurant: ${input.restaurantName}`);
   if (input.location) parts.push(`Location: ${input.location}`);
+  if (input.previousPick) {
+    parts.push("");
+    parts.push(
+      `Previous pick (DO NOT RECOMMEND AGAIN): "${input.previousPick.dishName}" (backup was "${input.previousPick.alternativedish}").`,
+    );
+    if (input.refineDirective) {
+      parts.push(`Refinement directive: ${input.refineDirective}`);
+    } else {
+      parts.push("Refinement directive: pick something genuinely different.");
+    }
+  }
   parts.push("");
   parts.push("Menu text (verbatim — copy dish names from here):");
   parts.push("---");
@@ -70,7 +110,7 @@ function buildPrompt(input: RecommendInput): string {
   parts.push(localSourcesBlock(input.localSources));
   parts.push("");
   parts.push(
-    `Respond with ONLY a JSON object: {"dishName":"...","tagline":"...","explanation":"...","insiderTip":"...","confidenceLevel":"certain|strong|good","alternativedish":"...","usedSourceIndexes":[1,2]}`,
+    `Respond with ONLY a JSON object with these keys: dishName, tagline, explanation, insiderTip, confidenceLevel, alternativedish, usedSourceIndexes, flags, whatYoullTaste, pairing { name, note }, priceEstimate, whoShouldSkip.`,
   );
   return parts.join("\n");
 }
@@ -88,13 +128,40 @@ function pickStr(obj: Record<string, unknown>, key: string): string | null {
   return t === "" ? null : t;
 }
 
+function pickStrArray(obj: Record<string, unknown>, key: string): string[] {
+  const v = obj[key];
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter((x): x is string => typeof x === "string")
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0)
+    .slice(0, 8);
+}
+
+function pickPairing(obj: Record<string, unknown>): PairingRecord | null {
+  const p = obj.pairing;
+  if (!p || typeof p !== "object") return null;
+  const po = p as Record<string, unknown>;
+  const name = typeof po.name === "string" ? po.name.trim() : "";
+  const note = typeof po.note === "string" ? po.note.trim() : "";
+  if (!name || !note) return null;
+  return { name, note };
+}
+
 export async function generateRecommendation(
   input: RecommendInput,
   log: Logger,
 ): Promise<RecommendationDraft> {
   const prompt = buildPrompt(input);
 
-  log.info({ mood: input.mood, sources: input.localSources.length }, "Calling OpenAI for recommendation");
+  log.info(
+    {
+      mood: input.mood,
+      sources: input.localSources.length,
+      isRefine: Boolean(input.previousPick),
+    },
+    "Calling OpenAI for recommendation",
+  );
 
   let completion;
   try {
@@ -167,6 +234,16 @@ export async function generateRecommendation(
     );
   }
 
+  // Refinement guard: if asked to refine, we must NOT return the same dish.
+  if (input.previousPick) {
+    const prev = normalize(input.previousPick.dishName);
+    if (normalize(dishName) === prev) {
+      throw new Error(
+        "AI returned the same dish as the previous pick despite a refinement directive. Please try again.",
+      );
+    }
+  }
+
   const idxRaw = obj.usedSourceIndexes;
   const usedIndexes = Array.isArray(idxRaw)
     ? idxRaw.filter((i): i is number => typeof i === "number" && Number.isInteger(i))
@@ -184,6 +261,12 @@ export async function generateRecommendation(
     dedupedUsed.push(s);
   }
 
+  const flags = pickStrArray(obj, "flags");
+  const whatYoullTaste = pickStrArray(obj, "whatYoullTaste").slice(0, 3);
+  const pairing = pickPairing(obj);
+  const priceEstimate = pickStr(obj, "priceEstimate");
+  const whoShouldSkip = pickStr(obj, "whoShouldSkip");
+
   return {
     dishName,
     tagline,
@@ -191,6 +274,11 @@ export async function generateRecommendation(
     insiderTip,
     confidenceLevel,
     alternativedish,
+    flags,
+    whatYoullTaste,
+    pairing,
+    priceEstimate,
+    whoShouldSkip,
     usedSources: dedupedUsed,
   };
 }

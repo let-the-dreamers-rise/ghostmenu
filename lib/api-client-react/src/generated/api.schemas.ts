@@ -68,6 +68,10 @@ export interface AnalyzeMenuBody {
   restaurantName?: string;
   /** Optional city or neighborhood the restaurant is in (helps disambiguate when sourcing local intel) */
   location?: string;
+  /** Optional id of a previous recommendation to refine — server will avoid the same dish and apply refineDirective */
+  refineFromId?: string;
+  /** Optional natural-language refinement directive (e.g. "lighter", "cheaper", "different protein", "no spice", "vegetarian only") */
+  refineDirective?: string;
 }
 
 export interface OcrMenuBody {
@@ -138,6 +142,16 @@ export interface TableOrder {
 }
 
 /**
+ * A drink (or side) pairing for the recommended dish
+ */
+export interface Pairing {
+  /** Name of the pairing — verbatim from the menu when possible, otherwise a generic suggestion */
+  name: string;
+  /** One short sentence explaining why it works */
+  note: string;
+}
+
+/**
  * How confident the AI is in the recommendation
  */
 export type MenuRecommendationConfidenceLevel =
@@ -173,6 +187,15 @@ export interface MenuRecommendation {
   localSources: LocalSource[];
   /** AI-generated photoreal image of the recommended dish, as a data URL, when available */
   dishImageDataUrl?: string;
+  /** Short tags about the dish (e.g. "vegetarian", "contains shellfish", "spicy", "gluten-aware", "rich") */
+  flags: string[];
+  /** Three short flavor / texture descriptors (e.g. "smoky", "bright acid", "creamy") */
+  whatYoullTaste: string[];
+  pairing?: Pairing;
+  /** Visible menu price (e.g. "$24") or a rough tier ("$$") if unclear */
+  priceEstimate?: string;
+  /** Honest one-liner about who would NOT love this pick */
+  whoShouldSkip?: string;
   /** The original menu text the user pasted, returned so the result page can pre-fill the form for "pick again" */
   menuText?: string;
   /** The cuisine context the user supplied, returned for pre-fill */

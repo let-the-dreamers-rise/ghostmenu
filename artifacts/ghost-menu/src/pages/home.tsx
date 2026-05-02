@@ -17,7 +17,8 @@ import { LoadingState } from "@/components/loading-state";
 import { moodEmoji, moodLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { loadDraft, saveDraft } from "@/lib/draft-store";
-import { ArrowRight, Camera, Loader2, Sparkles, Users } from "lucide-react";
+import { SAMPLE_MENUS } from "@/lib/sample-menu";
+import { ArrowRight, Camera, Loader2, Sparkles, Users, Wand2 } from "lucide-react";
 
 function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -180,6 +181,41 @@ export default function Home() {
           would.
         </p>
       </section>
+
+      {menuText.trim().length === 0 ? (
+        <div
+          className="mb-4 rounded-xl border border-dashed border-primary/40 bg-primary/5 p-4"
+          data-testid="sample-menu-prompt"
+        >
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+            First time? Try a sample menu
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            See exactly how a confident pick looks before you bother typing anything.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {SAMPLE_MENUS.map((s) => (
+              <button
+                key={s.label}
+                type="button"
+                data-testid={`sample-${s.label.split(" ")[0]?.toLowerCase()}`}
+                onClick={() => {
+                  setMenuText(s.body.menuText);
+                  setMood(s.body.mood as (typeof MOOD_OPTIONS)[number]);
+                  if (s.body.restaurantName) setRestaurantName(s.body.restaurantName);
+                  if (s.body.location) setLocation(s.body.location);
+                  if (s.body.cuisineContext) setCuisineContext(s.body.cuisineContext);
+                  if (s.body.dietaryNotes) setDietaryNotes(s.body.dietaryNotes);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-background px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+              >
+                <Wand2 className="h-3.5 w-3.5" />
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       <Card className="overflow-hidden">
         <CardContent className="p-5 md:p-6">
