@@ -23,3 +23,4 @@ export * from "./ocrMenuResponse";
 export * from "./pairing";
 export * from "./tableOrder";
 export * from "./tablePick";
+export * from "./updateMenuRecommendationBody";

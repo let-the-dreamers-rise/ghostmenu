@@ -1,10 +1,16 @@
 import { useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   AnalyzeMenuBodyMood,
+  getGetMenuFavoritesQueryKey,
+  getGetMenuHistoryQueryKey,
+  getGetMenuRecommendationQueryKey,
   useAnalyzeMenu,
   useGetMenuRecommendation,
+  useUpdateMenuRecommendation,
   type AnalyzeMenuBody,
+  type MenuRecommendation,
 } from "@workspace/api-client-react";
 import { saveDraft } from "@/lib/draft-store";
 import { Button } from "@/components/ui/button";
@@ -14,6 +20,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertCircle,
   ArrowLeft,
+  Bookmark,
   Check,
   ConciergeBell,
   ExternalLink,
@@ -22,11 +29,11 @@ import {
   Share2,
   Wine,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { LoadingState } from "@/components/loading-state";
 import { SourceIcon, sourceLabel } from "@/components/source-icon";
 import { ShowServerDialog } from "@/components/show-server-dialog";
 import { confidenceLabel, moodEmoji, moodLabel } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 const CONFIDENCE_TONE: Record<string, string> = {
   certain: "bg-primary text-primary-foreground",
@@ -70,6 +77,7 @@ export default function Result() {
   const params = useParams<{ id: string }>();
   const [, navigate] = useLocation();
   const id = params.id;
+  const queryClient = useQueryClient();
   const { data, isLoading, isError, error } = useGetMenuRecommendation(id);
   const [copied, setCopied] = useState(false);
   const [serverOpen, setServerOpen] = useState(false);
@@ -92,6 +100,35 @@ export default function Result() {
           msg = err.message;
         }
         setRefineErr(msg);
+      },
+    },
+  });
+
+  const updateMutation = useUpdateMenuRecommendation({
+    mutation: {
+      onMutate: async (vars) => {
+        const detailKey = getGetMenuRecommendationQueryKey(vars.id);
+        await queryClient.cancelQueries({ queryKey: detailKey });
+        const previous =
+          queryClient.getQueryData<MenuRecommendation>(detailKey);
+        if (previous) {
+          queryClient.setQueryData<MenuRecommendation>(detailKey, {
+            ...previous,
+            favorited: vars.data.favorited,
+          });
+        }
+        return { previous, detailKey };
+      },
+      onError: (_err, _vars, ctx) => {
+        if (ctx?.previous) {
+          queryClient.setQueryData(ctx.detailKey, ctx.previous);
+        }
+      },
+      onSettled: () => {
+        queryClient.invalidateQueries({ queryKey: getGetMenuHistoryQueryKey() });
+        queryClient.invalidateQueries({
+          queryKey: getGetMenuFavoritesQueryKey(),
+        });
       },
     },
   });
@@ -175,10 +212,33 @@ export default function Result() {
             Back
           </Link>
         </Button>
-        <Button onClick={onShare} variant="outline" size="sm" data-testid="button-share">
-          {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-          {copied ? "Copied" : "Share"}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            onClick={() =>
+              updateMutation.mutate({
+                id,
+                data: { favorited: !data.favorited },
+              })
+            }
+            variant={data.favorited ? "default" : "outline"}
+            size="sm"
+            disabled={updateMutation.isPending}
+            data-testid="button-favorite"
+            aria-pressed={data.favorited}
+          >
+            <Bookmark
+              className={cn(
+                "h-4 w-4",
+                data.favorited && "fill-current",
+              )}
+            />
+            {data.favorited ? "Saved" : "Save"}
+          </Button>
+          <Button onClick={onShare} variant="outline" size="sm" data-testid="button-share">
+            {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
+            {copied ? "Copied" : "Share"}
+          </Button>
+        </div>
       </div>
 
       {/* Hero */}

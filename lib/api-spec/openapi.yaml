@@ -140,6 +140,52 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateMenuRecommendation
+      tags: [menu]
+      summary: Update a recommendation (e.g. toggle favorite)
+      description: Partial update of a saved recommendation. Currently supports toggling the favorited flag.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMenuRecommendationBody"
+      responses:
+        "200":
+          description: Updated recommendation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuRecommendation"
+        "404":
+          description: Recommendation not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /menu/favorites:
+    get:
+      operationId: getMenuFavorites
+      tags: [menu]
+      summary: Get saved (favorited) recommendations
+      description: Returns recommendations the user has saved, newest first
+      responses:
+        "200":
+          description: List of favorited recommendations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MenuHistoryItem"
 
 components:
   schemas:
@@ -412,6 +458,9 @@ components:
         dietaryNotes:
           type: string
           description: The dietary notes the user supplied, returned for pre-fill
+        favorited:
+          type: boolean
+          description: Whether the user has saved this recommendation as a favorite
         createdAt:
           type: string
           format: date-time
@@ -427,7 +476,17 @@ components:
         - localSources
         - flags
         - whatYoullTaste
+        - favorited
         - createdAt
+
+    UpdateMenuRecommendationBody:
+      type: object
+      properties:
+        favorited:
+          type: boolean
+          description: Save / unsave this recommendation
+      required:
+        - favorited
 
     MenuHistoryItem:
       type: object
@@ -449,6 +508,9 @@ components:
         dishImageDataUrl:
           type: string
           description: AI-generated dish image (data URL) when one was generated
+        favorited:
+          type: boolean
+          description: Whether the user has saved this recommendation as a favorite
         createdAt:
           type: string
           format: date-time
@@ -457,4 +519,5 @@ components:
         - dishName
         - tagline
         - mood
+        - favorited
         - createdAt

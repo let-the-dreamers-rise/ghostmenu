@@ -26,6 +26,7 @@ import type {
   OcrMenuBody,
   OcrMenuResponse,
   TableOrder,
+  UpdateMenuRecommendationBody,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -531,6 +532,171 @@ export function useGetMenuRecommendation<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetMenuRecommendationQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Partial update of a saved recommendation. Currently supports toggling the favorited flag.
+ * @summary Update a recommendation (e.g. toggle favorite)
+ */
+export const getUpdateMenuRecommendationUrl = (id: string) => {
+  return `/api/menu/recommendations/${id}`;
+};
+
+export const updateMenuRecommendation = async (
+  id: string,
+  updateMenuRecommendationBody: UpdateMenuRecommendationBody,
+  options?: RequestInit,
+): Promise<MenuRecommendation> => {
+  return customFetch<MenuRecommendation>(getUpdateMenuRecommendationUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateMenuRecommendationBody),
+  });
+};
+
+export const getUpdateMenuRecommendationMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateMenuRecommendation>>,
+    TError,
+    { id: string; data: BodyType<UpdateMenuRecommendationBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateMenuRecommendation>>,
+  TError,
+  { id: string; data: BodyType<UpdateMenuRecommendationBody> },
+  TContext
+> => {
+  const mutationKey = ["updateMenuRecommendation"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateMenuRecommendation>>,
+    { id: string; data: BodyType<UpdateMenuRecommendationBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateMenuRecommendation(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateMenuRecommendationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateMenuRecommendation>>
+>;
+export type UpdateMenuRecommendationMutationBody =
+  BodyType<UpdateMenuRecommendationBody>;
+export type UpdateMenuRecommendationMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Update a recommendation (e.g. toggle favorite)
+ */
+export const useUpdateMenuRecommendation = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateMenuRecommendation>>,
+    TError,
+    { id: string; data: BodyType<UpdateMenuRecommendationBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateMenuRecommendation>>,
+  TError,
+  { id: string; data: BodyType<UpdateMenuRecommendationBody> },
+  TContext
+> => {
+  return useMutation(getUpdateMenuRecommendationMutationOptions(options));
+};
+
+/**
+ * Returns recommendations the user has saved, newest first
+ * @summary Get saved (favorited) recommendations
+ */
+export const getGetMenuFavoritesUrl = () => {
+  return `/api/menu/favorites`;
+};
+
+export const getMenuFavorites = async (
+  options?: RequestInit,
+): Promise<MenuHistoryItem[]> => {
+  return customFetch<MenuHistoryItem[]>(getGetMenuFavoritesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMenuFavoritesQueryKey = () => {
+  return [`/api/menu/favorites`] as const;
+};
+
+export const getGetMenuFavoritesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMenuFavorites>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMenuFavorites>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMenuFavoritesQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getMenuFavorites>>
+  > = ({ signal }) => getMenuFavorites({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMenuFavorites>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetMenuFavoritesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMenuFavorites>>
+>;
+export type GetMenuFavoritesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get saved (favorited) recommendations
+ */
+
+export function useGetMenuFavorites<
+  TData = Awaited<ReturnType<typeof getMenuFavorites>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMenuFavorites>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetMenuFavoritesQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

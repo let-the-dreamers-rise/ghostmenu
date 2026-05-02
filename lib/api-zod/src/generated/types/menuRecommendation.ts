@@ -48,5 +48,7 @@ export interface MenuRecommendation {
   cuisineContext?: string;
   /** The dietary notes the user supplied, returned for pre-fill */
   dietaryNotes?: string;
+  /** Whether the user has saved this recommendation as a favorite */
+  favorited: boolean;
   createdAt: Date;
 }

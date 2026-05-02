@@ -1,4 +1,4 @@
-import { jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -38,6 +38,7 @@ export const recommendationsTable = pgTable("recommendations", {
   pairing: jsonb("pairing").$type<PairingRecord | null>(),
   priceEstimate: text("price_estimate"),
   whoShouldSkip: text("who_should_skip"),
+  favorited: boolean("favorited").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),

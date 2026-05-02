@@ -17,5 +17,7 @@ export interface MenuHistoryItem {
   location?: string;
   /** AI-generated dish image (data URL) when one was generated */
   dishImageDataUrl?: string;
+  /** Whether the user has saved this recommendation as a favorite */
+  favorited: boolean;
   createdAt: Date;
 }

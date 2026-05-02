@@ -6,11 +6,15 @@ import {
   AnalyzeMenuResponse,
   AnalyzeTableBody,
   AnalyzeTableResponse,
+  GetMenuFavoritesResponse,
   GetMenuHistoryResponse,
   GetMenuRecommendationParams,
   GetMenuRecommendationResponse,
   OcrMenuBody,
   OcrMenuResponse,
+  UpdateMenuRecommendationBody,
+  UpdateMenuRecommendationParams,
+  UpdateMenuRecommendationResponse,
 } from "@workspace/api-zod";
 import { fetchLocalIntel } from "../lib/local-intel";
 import { generateRecommendation, type Mood } from "../lib/recommend";
@@ -52,6 +56,7 @@ function shapeRecommendation(row: typeof recommendationsTable.$inferSelect) {
     menuText: row.menuText,
     cuisineContext: row.cuisineContext ?? undefined,
     dietaryNotes: row.dietaryNotes ?? undefined,
+    favorited: row.favorited,
     createdAt: row.createdAt,
   };
 }
@@ -304,10 +309,35 @@ router.get(
       restaurantName: r.restaurantName ?? undefined,
       location: r.location ?? undefined,
       dishImageDataUrl: r.dishImageDataUrl ?? undefined,
+      favorited: r.favorited,
       createdAt: r.createdAt,
     }));
 
     res.json(GetMenuHistoryResponse.parse(items));
+  }),
+);
+
+router.get(
+  "/menu/favorites",
+  wrap(async (_req, res) => {
+    const rows = await db
+      .select()
+      .from(recommendationsTable)
+      .where(eq(recommendationsTable.favorited, true))
+      .orderBy(desc(recommendationsTable.createdAt));
+
+    const items = rows.map((r) => ({
+      id: r.id,
+      dishName: r.dishName,
+      tagline: r.tagline,
+      mood: r.mood,
+      restaurantName: r.restaurantName ?? undefined,
+      location: r.location ?? undefined,
+      favorited: r.favorited,
+      createdAt: r.createdAt,
+    }));
+
+    res.json(GetMenuFavoritesResponse.parse(items));
   }),
 );
 
@@ -341,6 +371,50 @@ router.get(
     res.json(GetMenuRecommendationResponse.parse(shapeRecommendation(row)));
   }),
 );
+
+router.patch(
+  "/menu/recommendations/:id",
+  wrap(async (req, res) => {
+    const params = UpdateMenuRecommendationParams.safeParse(req.params);
+    if (!params.success) {
+      const first = params.error.issues[0];
+      throw new HttpError(
+        400,
+        first ? `Invalid id: ${first.message}` : "Invalid params",
+        "invalid_params",
+      );
+    }
+
+    const body = UpdateMenuRecommendationBody.safeParse(req.body);
+    if (!body.success) {
+      const first = body.error.issues[0];
+      const field = first?.path?.join(".") || "request";
+      throw new HttpError(
+        400,
+        first ? `Invalid ${field}: ${first.message}` : "Invalid request body",
+        "invalid_body",
+      );
+    }
+
+    const id = params.data.id;
+    if (!/^[0-9a-f-]{36}$/i.test(id)) {
+      throw new HttpError(404, "Recommendation not found", "not_found");
+    }
+
+    const [row] = await db
+      .update(recommendationsTable)
+      .set({ favorited: body.data.favorited })
+      .where(eq(recommendationsTable.id, id))
+      .returning();
+
+    if (!row) {
+      throw new HttpError(404, "Recommendation not found", "not_found");
+    }
+
+    res.json(UpdateMenuRecommendationResponse.parse(shapeRecommendation(row)));
+  }),
+);
+
 
 router.use((err: unknown, req: Request, res: Response, _next: NextFunction): void => {
   if (err instanceof HttpError) {

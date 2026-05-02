@@ -202,7 +202,14 @@ export interface MenuRecommendation {
   cuisineContext?: string;
   /** The dietary notes the user supplied, returned for pre-fill */
   dietaryNotes?: string;
+  /** Whether the user has saved this recommendation as a favorite */
+  favorited: boolean;
   createdAt: string;
+}
+
+export interface UpdateMenuRecommendationBody {
+  /** Save / unsave this recommendation */
+  favorited: boolean;
 }
 
 export interface MenuHistoryItem {
@@ -216,5 +223,7 @@ export interface MenuHistoryItem {
   location?: string;
   /** AI-generated dish image (data URL) when one was generated */
   dishImageDataUrl?: string;
+  /** Whether the user has saved this recommendation as a favorite */
+  favorited: boolean;
   createdAt: string;
 }

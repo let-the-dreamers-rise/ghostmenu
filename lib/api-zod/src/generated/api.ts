@@ -176,6 +176,9 @@ export const AnalyzeMenuResponse = zod.object({
     .string()
     .optional()
     .describe("The dietary notes the user supplied, returned for pre-fill"),
+  favorited: zod
+    .boolean()
+    .describe("Whether the user has saved this recommendation as a favorite"),
   createdAt: zod.coerce.date(),
 });
 
@@ -299,6 +302,9 @@ export const GetMenuHistoryResponseItem = zod.object({
     .string()
     .optional()
     .describe("AI-generated dish image (data URL) when one was generated"),
+  favorited: zod
+    .boolean()
+    .describe("Whether the user has saved this recommendation as a favorite"),
   createdAt: zod.coerce.date(),
 });
 export const GetMenuHistoryResponse = zod.array(GetMenuHistoryResponseItem);
@@ -427,5 +433,170 @@ export const GetMenuRecommendationResponse = zod.object({
     .string()
     .optional()
     .describe("The dietary notes the user supplied, returned for pre-fill"),
+  favorited: zod
+    .boolean()
+    .describe("Whether the user has saved this recommendation as a favorite"),
   createdAt: zod.coerce.date(),
 });
+
+/**
+ * Partial update of a saved recommendation. Currently supports toggling the favorited flag.
+ * @summary Update a recommendation (e.g. toggle favorite)
+ */
+export const UpdateMenuRecommendationParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UpdateMenuRecommendationBody = zod.object({
+  favorited: zod.boolean().describe("Save \/ unsave this recommendation"),
+});
+
+export const UpdateMenuRecommendationResponse = zod.object({
+  id: zod.string(),
+  dishName: zod
+    .string()
+    .describe(
+      "The name of the recommended dish exactly as it appears on the menu",
+    ),
+  tagline: zod
+    .string()
+    .describe(
+      "A short punchy reason why THIS is the order, like a friend would say",
+    ),
+  explanation: zod
+    .string()
+    .describe(
+      "2-3 sentences explaining the recommendation with personality and specificity",
+    ),
+  insiderTip: zod
+    .string()
+    .describe(
+      "A local's tip - like how to order it, what to pair it with, or what to avoid",
+    ),
+  confidenceLevel: zod
+    .enum(["certain", "strong", "good"])
+    .describe("How confident the AI is in the recommendation"),
+  alternativedish: zod
+    .string()
+    .describe("A backup option if the first recommendation doesn't land"),
+  mood: zod
+    .string()
+    .describe("The mood the user picked when getting this recommendation"),
+  restaurantName: zod
+    .string()
+    .optional()
+    .describe(
+      "The restaurant the recommendation is for, when provided or detected",
+    ),
+  location: zod
+    .string()
+    .optional()
+    .describe("The city \/ neighborhood, when provided"),
+  localSources: zod
+    .array(
+      zod
+        .object({
+          quote: zod
+            .string()
+            .describe("A short quote or paraphrase from a real local source"),
+          source: zod
+            .enum(["reddit", "yelp", "blog", "news"])
+            .describe("The kind of source the snippet came from"),
+          sourceUrl: zod.string().describe("A direct URL to the cited source"),
+          sourceTitle: zod
+            .string()
+            .describe(
+              "A human-readable title for the source (e.g., subreddit name, blog name, article headline)",
+            ),
+        })
+        .describe(
+          "A real snippet of what locals say about the dish or restaurant",
+        ),
+    )
+    .describe(
+      "Real cited mentions from Reddit, Yelp, blogs, or local news that grounded this pick",
+    ),
+  dishImageDataUrl: zod
+    .string()
+    .optional()
+    .describe(
+      "AI-generated photoreal image of the recommended dish, as a data URL, when available",
+    ),
+  flags: zod
+    .array(zod.string())
+    .describe(
+      'Short tags about the dish (e.g. \"vegetarian\", \"contains shellfish\", \"spicy\", \"gluten-aware\", \"rich\")',
+    ),
+  whatYoullTaste: zod
+    .array(zod.string())
+    .describe(
+      'Three short flavor \/ texture descriptors (e.g. \"smoky\", \"bright acid\", \"creamy\")',
+    ),
+  pairing: zod
+    .object({
+      name: zod
+        .string()
+        .describe(
+          "Name of the pairing — verbatim from the menu when possible, otherwise a generic suggestion",
+        ),
+      note: zod.string().describe("One short sentence explaining why it works"),
+    })
+    .optional()
+    .describe("A drink (or side) pairing for the recommended dish"),
+  priceEstimate: zod
+    .string()
+    .optional()
+    .describe(
+      'Visible menu price (e.g. \"$24\") or a rough tier (\"$$\") if unclear',
+    ),
+  whoShouldSkip: zod
+    .string()
+    .optional()
+    .describe("Honest one-liner about who would NOT love this pick"),
+  menuText: zod
+    .string()
+    .optional()
+    .describe(
+      'The original menu text the user pasted, returned so the result page can pre-fill the form for \"pick again\"',
+    ),
+  cuisineContext: zod
+    .string()
+    .optional()
+    .describe("The cuisine context the user supplied, returned for pre-fill"),
+  dietaryNotes: zod
+    .string()
+    .optional()
+    .describe("The dietary notes the user supplied, returned for pre-fill"),
+  favorited: zod
+    .boolean()
+    .describe("Whether the user has saved this recommendation as a favorite"),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * Returns recommendations the user has saved, newest first
+ * @summary Get saved (favorited) recommendations
+ */
+export const GetMenuFavoritesResponseItem = zod.object({
+  id: zod.string(),
+  dishName: zod.string(),
+  tagline: zod.string(),
+  mood: zod.string(),
+  restaurantName: zod
+    .string()
+    .optional()
+    .describe("The restaurant the recommendation is for, when provided"),
+  location: zod
+    .string()
+    .optional()
+    .describe("The city \/ neighborhood, when provided"),
+  dishImageDataUrl: zod
+    .string()
+    .optional()
+    .describe("AI-generated dish image (data URL) when one was generated"),
+  favorited: zod
+    .boolean()
+    .describe("Whether the user has saved this recommendation as a favorite"),
+  createdAt: zod.coerce.date(),
+});
+export const GetMenuFavoritesResponse = zod.array(GetMenuFavoritesResponseItem);

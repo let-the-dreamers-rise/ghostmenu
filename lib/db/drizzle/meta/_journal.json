@@ -8,6 +8,13 @@
       "when": 1777758790611,
       "tag": "0000_ghostmenu_grounding",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1778025600000,
+      "tag": "0001_ghostmenu_favorites",
+      "breakpoints": true
     }
   ]
 }
