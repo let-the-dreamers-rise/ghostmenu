@@ -8,6 +8,9 @@
 
 export * from "./analyzeMenuBody";
 export * from "./analyzeMenuBodyMood";
+export * from "./analyzeTableBody";
+export * from "./diner";
+export * from "./dinerMood";
 export * from "./errorResponse";
 export * from "./healthStatus";
 export * from "./localSource";
@@ -15,3 +18,7 @@ export * from "./localSourceSource";
 export * from "./menuHistoryItem";
 export * from "./menuRecommendation";
 export * from "./menuRecommendationConfidenceLevel";
+export * from "./ocrMenuBody";
+export * from "./ocrMenuResponse";
+export * from "./tableOrder";
+export * from "./tablePick";

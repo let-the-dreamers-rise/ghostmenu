@@ -4,12 +4,19 @@ import { db, recommendationsTable, type LocalSourceRecord } from "@workspace/db"
 import {
   AnalyzeMenuBody,
   AnalyzeMenuResponse,
+  AnalyzeTableBody,
+  AnalyzeTableResponse,
   GetMenuHistoryResponse,
   GetMenuRecommendationParams,
   GetMenuRecommendationResponse,
+  OcrMenuBody,
+  OcrMenuResponse,
 } from "@workspace/api-zod";
 import { fetchLocalIntel } from "../lib/local-intel";
 import { generateRecommendation, type Mood } from "../lib/recommend";
+import { generateDishImageDataUrl } from "../lib/dish-image";
+import { isValidImageDataUrl, ocrMenuImage } from "../lib/ocr";
+import { generateTableOrder, type TableDiner } from "../lib/table";
 
 const router: IRouter = Router();
 
@@ -36,6 +43,7 @@ function shapeRecommendation(row: typeof recommendationsTable.$inferSelect) {
     restaurantName: row.restaurantName ?? undefined,
     location: row.location ?? undefined,
     localSources: (row.localSources ?? []) as LocalSourceRecord[],
+    dishImageDataUrl: row.dishImageDataUrl ?? undefined,
     menuText: row.menuText,
     cuisineContext: row.cuisineContext ?? undefined,
     dietaryNotes: row.dietaryNotes ?? undefined,
@@ -97,8 +105,6 @@ router.post(
         );
       }
 
-      // Grounded request — fail loud if no real local content was found.
-      // We do NOT silently degrade to an ungrounded recommendation.
       if (localSources.length === 0) {
         req.log.warn(
           { restaurantName, location },
@@ -127,11 +133,6 @@ router.post(
       req.log,
     );
 
-    // Citation preservation: when grounding succeeded (we fetched real
-    // sources), the persisted recommendation MUST carry citations.
-    // Prefer the model's selection; if the model failed to populate it,
-    // fall back to the full set of fetched real sources rather than
-    // dropping them — but never end up with [].
     let persistedSources: LocalSourceRecord[] = draft.usedSources;
     if (localSources.length > 0 && persistedSources.length === 0) {
       req.log.warn(
@@ -142,14 +143,24 @@ router.post(
       persistedSources = localSources;
     }
     if (restaurantName && persistedSources.length === 0) {
-      // Defensive: should not happen given the earlier no_local_content
-      // guard, but if it does, refuse to ship an ungrounded grounded pick.
       throw new HttpError(
         502,
         "Couldn't preserve local citations for this pick. Please try again.",
         "citations_lost",
       );
     }
+
+    // Generate dish photo in parallel-ish: at this point recommendation is
+    // already complete, so we only block on the image. We accept null on
+    // failure so the recommendation still ships.
+    const dishImageDataUrl = await generateDishImageDataUrl(
+      {
+        dishName: draft.dishName,
+        cuisineContext: body.cuisineContext,
+        restaurantName: restaurantName || undefined,
+      },
+      req.log,
+    );
 
     const [row] = await db
       .insert(recommendationsTable)
@@ -167,6 +178,7 @@ router.post(
         restaurantName: restaurantName || null,
         location: location || null,
         localSources: persistedSources,
+        dishImageDataUrl: dishImageDataUrl ?? null,
       })
       .returning();
 
@@ -175,6 +187,67 @@ router.post(
     }
 
     res.json(AnalyzeMenuResponse.parse(shapeRecommendation(row)));
+  }),
+);
+
+router.post(
+  "/menu/ocr",
+  wrap(async (req, res) => {
+    const parsed = OcrMenuBody.safeParse(req.body);
+    if (!parsed.success) {
+      const first = parsed.error.issues[0];
+      throw new HttpError(
+        400,
+        first ? `Invalid ${first.path.join(".")}: ${first.message}` : "Invalid body",
+        "invalid_body",
+      );
+    }
+    const { imageDataUrl } = parsed.data;
+    if (!isValidImageDataUrl(imageDataUrl)) {
+      throw new HttpError(
+        400,
+        "That image isn't a valid menu photo. Use a JPG or PNG under 9MB.",
+        "invalid_image",
+      );
+    }
+    const result = await ocrMenuImage(imageDataUrl, req.log);
+    res.json(OcrMenuResponse.parse(result));
+  }),
+);
+
+router.post(
+  "/menu/table",
+  wrap(async (req, res) => {
+    const parsed = AnalyzeTableBody.safeParse(req.body);
+    if (!parsed.success) {
+      const first = parsed.error.issues[0];
+      throw new HttpError(
+        400,
+        first ? `Invalid ${first.path.join(".")}: ${first.message}` : "Invalid body",
+        "invalid_body",
+      );
+    }
+    const body = parsed.data;
+    const menuText = body.menuText.trim();
+    if (menuText.length < 20) {
+      throw new HttpError(400, "Menu text is too short.", "menu_too_short");
+    }
+    const diners: TableDiner[] = body.diners.map((d) => ({
+      name: d.name,
+      mood: d.mood as Mood,
+      dietaryNotes: d.dietaryNotes,
+    }));
+    const draft = await generateTableOrder(
+      {
+        menuText,
+        diners,
+        cuisineContext: body.cuisineContext,
+        restaurantName: body.restaurantName,
+        location: body.location,
+      },
+      req.log,
+    );
+    res.json(AnalyzeTableResponse.parse(draft));
   }),
 );
 
@@ -194,6 +267,7 @@ router.get(
       mood: r.mood,
       restaurantName: r.restaurantName ?? undefined,
       location: r.location ?? undefined,
+      dishImageDataUrl: r.dishImageDataUrl ?? undefined,
       createdAt: r.createdAt,
     }));
 
@@ -232,8 +306,6 @@ router.get(
   }),
 );
 
-// Route-scoped error handler so failures always return structured JSON
-// matching the OpenAPI ErrorResponse shape, with full details logged.
 router.use((err: unknown, req: Request, res: Response, _next: NextFunction): void => {
   if (err instanceof HttpError) {
     req.log.warn({ err, status: err.status, code: err.code }, "Menu route error");

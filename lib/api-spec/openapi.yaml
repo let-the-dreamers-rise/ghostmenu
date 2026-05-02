@@ -47,6 +47,58 @@ paths:
               schema:
                 $ref: "#/components/schemas/MenuRecommendation"
 
+  /menu/ocr:
+    post:
+      operationId: ocrMenu
+      tags: [menu]
+      summary: Extract menu text from a photo
+      description: Accepts a base64-encoded image data URL of a menu photo and returns the extracted menu text using vision OCR
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OcrMenuBody"
+      responses:
+        "200":
+          description: Extracted menu text
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OcrMenuResponse"
+        "400":
+          description: Bad image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /menu/table:
+    post:
+      operationId: analyzeTable
+      tags: [menu]
+      summary: Pick a coordinated set of dishes for a group
+      description: Takes a menu and an array of diners (each with a mood and optional dietary notes) and returns one dish per diner plus a shared/share-the-table pick that complements the order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeTableBody"
+      responses:
+        "200":
+          description: Coordinated table order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TableOrder"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /menu/history:
     get:
       operationId: getMenuHistory
@@ -162,6 +214,116 @@ components:
         - menuText
         - mood
 
+    OcrMenuBody:
+      type: object
+      properties:
+        imageDataUrl:
+          type: string
+          description: A base64-encoded data URL of the menu photo (e.g. "data:image/jpeg;base64,...")
+      required:
+        - imageDataUrl
+
+    OcrMenuResponse:
+      type: object
+      properties:
+        menuText:
+          type: string
+          description: The extracted menu text, formatted as a clean list of dishes with prices and descriptions when present
+        detectedRestaurantName:
+          type: string
+          description: Best-guess restaurant name detected from the image, when visible
+        detectedCuisine:
+          type: string
+          description: Best-guess cuisine type detected from the image
+      required:
+        - menuText
+
+    Diner:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Optional friendly label for the diner (e.g. "me", "Alex")
+        mood:
+          type: string
+          enum:
+            - hungry
+            - light
+            - adventurous
+            - comfort
+            - healthy
+            - indulgent
+        dietaryNotes:
+          type: string
+          description: Optional dietary restrictions for this specific diner
+      required:
+        - mood
+
+    AnalyzeTableBody:
+      type: object
+      properties:
+        menuText:
+          type: string
+        diners:
+          type: array
+          minItems: 2
+          maxItems: 8
+          items:
+            $ref: "#/components/schemas/Diner"
+        cuisineContext:
+          type: string
+        restaurantName:
+          type: string
+        location:
+          type: string
+      required:
+        - menuText
+        - diners
+
+    TablePick:
+      type: object
+      properties:
+        forDiner:
+          type: string
+          description: Which diner this pick is for (their name or index label like "Diner 1")
+        mood:
+          type: string
+          description: That diner's mood
+        dishName:
+          type: string
+          description: Verbatim dish name from the menu
+        why:
+          type: string
+          description: One short, opinionated sentence explaining why this dish for this diner
+      required:
+        - forDiner
+        - mood
+        - dishName
+        - why
+
+    TableOrder:
+      type: object
+      properties:
+        picks:
+          type: array
+          description: One dish per diner, in input order
+          items:
+            $ref: "#/components/schemas/TablePick"
+        sharedDish:
+          type: string
+          description: Verbatim name of one extra dish to share around the table
+        sharedReason:
+          type: string
+          description: Why the shared dish ties the order together
+        balanceNote:
+          type: string
+          description: One short note about how the picks balance as a group order
+      required:
+        - picks
+        - sharedDish
+        - sharedReason
+        - balanceNote
+
     MenuRecommendation:
       type: object
       properties:
@@ -200,6 +362,9 @@ components:
           description: Real cited mentions from Reddit, Yelp, blogs, or local news that grounded this pick
           items:
             $ref: "#/components/schemas/LocalSource"
+        dishImageDataUrl:
+          type: string
+          description: AI-generated photoreal image of the recommended dish, as a data URL, when available
         menuText:
           type: string
           description: The original menu text the user pasted, returned so the result page can pre-fill the form for "pick again"
@@ -241,6 +406,9 @@ components:
         location:
           type: string
           description: The city / neighborhood, when provided
+        dishImageDataUrl:
+          type: string
+          description: AI-generated dish image (data URL) when one was generated
         createdAt:
           type: string
           format: date-time

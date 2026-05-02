@@ -18,10 +18,14 @@ import type {
 
 import type {
   AnalyzeMenuBody,
+  AnalyzeTableBody,
   ErrorResponse,
   HealthStatus,
   MenuHistoryItem,
   MenuRecommendation,
+  OcrMenuBody,
+  OcrMenuResponse,
+  TableOrder,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -194,6 +198,180 @@ export const useAnalyzeMenu = <
   TContext
 > => {
   return useMutation(getAnalyzeMenuMutationOptions(options));
+};
+
+/**
+ * Accepts a base64-encoded image data URL of a menu photo and returns the extracted menu text using vision OCR
+ * @summary Extract menu text from a photo
+ */
+export const getOcrMenuUrl = () => {
+  return `/api/menu/ocr`;
+};
+
+export const ocrMenu = async (
+  ocrMenuBody: OcrMenuBody,
+  options?: RequestInit,
+): Promise<OcrMenuResponse> => {
+  return customFetch<OcrMenuResponse>(getOcrMenuUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(ocrMenuBody),
+  });
+};
+
+export const getOcrMenuMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ocrMenu>>,
+    TError,
+    { data: BodyType<OcrMenuBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof ocrMenu>>,
+  TError,
+  { data: BodyType<OcrMenuBody> },
+  TContext
+> => {
+  const mutationKey = ["ocrMenu"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof ocrMenu>>,
+    { data: BodyType<OcrMenuBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return ocrMenu(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OcrMenuMutationResult = NonNullable<
+  Awaited<ReturnType<typeof ocrMenu>>
+>;
+export type OcrMenuMutationBody = BodyType<OcrMenuBody>;
+export type OcrMenuMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Extract menu text from a photo
+ */
+export const useOcrMenu = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ocrMenu>>,
+    TError,
+    { data: BodyType<OcrMenuBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof ocrMenu>>,
+  TError,
+  { data: BodyType<OcrMenuBody> },
+  TContext
+> => {
+  return useMutation(getOcrMenuMutationOptions(options));
+};
+
+/**
+ * Takes a menu and an array of diners (each with a mood and optional dietary notes) and returns one dish per diner plus a shared/share-the-table pick that complements the order
+ * @summary Pick a coordinated set of dishes for a group
+ */
+export const getAnalyzeTableUrl = () => {
+  return `/api/menu/table`;
+};
+
+export const analyzeTable = async (
+  analyzeTableBody: AnalyzeTableBody,
+  options?: RequestInit,
+): Promise<TableOrder> => {
+  return customFetch<TableOrder>(getAnalyzeTableUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(analyzeTableBody),
+  });
+};
+
+export const getAnalyzeTableMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeTable>>,
+    TError,
+    { data: BodyType<AnalyzeTableBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeTable>>,
+  TError,
+  { data: BodyType<AnalyzeTableBody> },
+  TContext
+> => {
+  const mutationKey = ["analyzeTable"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeTable>>,
+    { data: BodyType<AnalyzeTableBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return analyzeTable(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeTableMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeTable>>
+>;
+export type AnalyzeTableMutationBody = BodyType<AnalyzeTableBody>;
+export type AnalyzeTableMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Pick a coordinated set of dishes for a group
+ */
+export const useAnalyzeTable = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeTable>>,
+    TError,
+    { data: BodyType<AnalyzeTableBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeTable>>,
+  TError,
+  { data: BodyType<AnalyzeTableBody> },
+  TContext
+> => {
+  return useMutation(getAnalyzeTableMutationOptions(options));
 };
 
 /**

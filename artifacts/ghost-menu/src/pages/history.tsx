@@ -60,7 +60,14 @@ export default function History() {
               href={`/result/${item.id}`}
               data-testid={`history-item-${item.id}`}
             >
-              <Card className="h-full transition-colors hover:border-primary/40">
+              <Card className="h-full overflow-hidden transition-colors hover:border-primary/40">
+                {item.dishImageDataUrl ? (
+                  <img
+                    src={item.dishImageDataUrl}
+                    alt=""
+                    className="aspect-[16/10] w-full object-cover"
+                  />
+                ) : null}
                 <CardContent className="p-5">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5">

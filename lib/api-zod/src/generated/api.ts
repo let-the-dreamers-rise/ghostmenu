@@ -113,6 +113,12 @@ export const AnalyzeMenuResponse = zod.object({
     .describe(
       "Real cited mentions from Reddit, Yelp, blogs, or local news that grounded this pick",
     ),
+  dishImageDataUrl: zod
+    .string()
+    .optional()
+    .describe(
+      "AI-generated photoreal image of the recommended dish, as a data URL, when available",
+    ),
   menuText: zod
     .string()
     .optional()
@@ -128,6 +134,105 @@ export const AnalyzeMenuResponse = zod.object({
     .optional()
     .describe("The dietary notes the user supplied, returned for pre-fill"),
   createdAt: zod.coerce.date(),
+});
+
+/**
+ * Accepts a base64-encoded image data URL of a menu photo and returns the extracted menu text using vision OCR
+ * @summary Extract menu text from a photo
+ */
+export const OcrMenuBody = zod.object({
+  imageDataUrl: zod
+    .string()
+    .describe(
+      'A base64-encoded data URL of the menu photo (e.g. \"data:image\/jpeg;base64,...\")',
+    ),
+});
+
+export const OcrMenuResponse = zod.object({
+  menuText: zod
+    .string()
+    .describe(
+      "The extracted menu text, formatted as a clean list of dishes with prices and descriptions when present",
+    ),
+  detectedRestaurantName: zod
+    .string()
+    .optional()
+    .describe(
+      "Best-guess restaurant name detected from the image, when visible",
+    ),
+  detectedCuisine: zod
+    .string()
+    .optional()
+    .describe("Best-guess cuisine type detected from the image"),
+});
+
+/**
+ * Takes a menu and an array of diners (each with a mood and optional dietary notes) and returns one dish per diner plus a shared/share-the-table pick that complements the order
+ * @summary Pick a coordinated set of dishes for a group
+ */
+export const analyzeTableBodyDinersMin = 2;
+export const analyzeTableBodyDinersMax = 8;
+
+export const AnalyzeTableBody = zod.object({
+  menuText: zod.string(),
+  diners: zod
+    .array(
+      zod.object({
+        name: zod
+          .string()
+          .optional()
+          .describe(
+            'Optional friendly label for the diner (e.g. \"me\", \"Alex\")',
+          ),
+        mood: zod.enum([
+          "hungry",
+          "light",
+          "adventurous",
+          "comfort",
+          "healthy",
+          "indulgent",
+        ]),
+        dietaryNotes: zod
+          .string()
+          .optional()
+          .describe("Optional dietary restrictions for this specific diner"),
+      }),
+    )
+    .min(analyzeTableBodyDinersMin)
+    .max(analyzeTableBodyDinersMax),
+  cuisineContext: zod.string().optional(),
+  restaurantName: zod.string().optional(),
+  location: zod.string().optional(),
+});
+
+export const AnalyzeTableResponse = zod.object({
+  picks: zod
+    .array(
+      zod.object({
+        forDiner: zod
+          .string()
+          .describe(
+            'Which diner this pick is for (their name or index label like \"Diner 1\")',
+          ),
+        mood: zod.string().describe("That diner's mood"),
+        dishName: zod.string().describe("Verbatim dish name from the menu"),
+        why: zod
+          .string()
+          .describe(
+            "One short, opinionated sentence explaining why this dish for this diner",
+          ),
+      }),
+    )
+    .describe("One dish per diner, in input order"),
+  sharedDish: zod
+    .string()
+    .describe("Verbatim name of one extra dish to share around the table"),
+  sharedReason: zod
+    .string()
+    .describe("Why the shared dish ties the order together"),
+  balanceNote: zod
+    .string()
+    .describe("One short note about how the picks balance as a group order"),
 });
 
 /**
@@ -147,6 +252,10 @@ export const GetMenuHistoryResponseItem = zod.object({
     .string()
     .optional()
     .describe("The city \/ neighborhood, when provided"),
+  dishImageDataUrl: zod
+    .string()
+    .optional()
+    .describe("AI-generated dish image (data URL) when one was generated"),
   createdAt: zod.coerce.date(),
 });
 export const GetMenuHistoryResponse = zod.array(GetMenuHistoryResponseItem);
@@ -223,6 +332,12 @@ export const GetMenuRecommendationResponse = zod.object({
     )
     .describe(
       "Real cited mentions from Reddit, Yelp, blogs, or local news that grounded this pick",
+    ),
+  dishImageDataUrl: zod
+    .string()
+    .optional()
+    .describe(
+      "AI-generated photoreal image of the recommended dish, as a data URL, when available",
     ),
   menuText: zod
     .string()

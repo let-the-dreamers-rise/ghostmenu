@@ -124,6 +124,20 @@ export default function Result() {
             {data.dishName}
           </h1>
 
+          {data.dishImageDataUrl ? (
+            <figure className="mt-6 overflow-hidden rounded-2xl border border-border bg-muted">
+              <img
+                src={data.dishImageDataUrl}
+                alt={`AI-rendered impression of ${data.dishName}`}
+                className="aspect-square w-full object-cover"
+                data-testid="result-dish-image"
+              />
+              <figcaption className="px-3 py-2 text-[11px] uppercase tracking-wider text-muted-foreground">
+                AI-rendered impression — not the actual plate
+              </figcaption>
+            </figure>
+          ) : null}
+
           <blockquote className="mt-6 border-l-4 border-primary pl-4 font-serif text-2xl italic leading-snug text-foreground md:text-3xl">
             "{data.tagline}"
           </blockquote>

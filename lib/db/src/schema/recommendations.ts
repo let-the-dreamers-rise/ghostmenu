@@ -27,6 +27,7 @@ export const recommendationsTable = pgTable("recommendations", {
     .$type<LocalSourceRecord[]>()
     .notNull()
     .default([]),
+  dishImageDataUrl: text("dish_image_data_url"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),

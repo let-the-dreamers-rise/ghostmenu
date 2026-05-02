@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, ReactNode } from 'react';
-import type { MenuRecommendation } from '@workspace/api-client-react/src/generated/api.schemas';
+import type { MenuRecommendation } from '@workspace/api-client-react';
 
 interface AppContextType {
   recommendation: MenuRecommendation | null;

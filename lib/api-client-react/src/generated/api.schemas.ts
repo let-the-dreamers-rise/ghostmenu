@@ -70,6 +70,73 @@ export interface AnalyzeMenuBody {
   location?: string;
 }
 
+export interface OcrMenuBody {
+  /** A base64-encoded data URL of the menu photo (e.g. "data:image/jpeg;base64,...") */
+  imageDataUrl: string;
+}
+
+export interface OcrMenuResponse {
+  /** The extracted menu text, formatted as a clean list of dishes with prices and descriptions when present */
+  menuText: string;
+  /** Best-guess restaurant name detected from the image, when visible */
+  detectedRestaurantName?: string;
+  /** Best-guess cuisine type detected from the image */
+  detectedCuisine?: string;
+}
+
+export type DinerMood = (typeof DinerMood)[keyof typeof DinerMood];
+
+export const DinerMood = {
+  hungry: "hungry",
+  light: "light",
+  adventurous: "adventurous",
+  comfort: "comfort",
+  healthy: "healthy",
+  indulgent: "indulgent",
+} as const;
+
+export interface Diner {
+  /** Optional friendly label for the diner (e.g. "me", "Alex") */
+  name?: string;
+  mood: DinerMood;
+  /** Optional dietary restrictions for this specific diner */
+  dietaryNotes?: string;
+}
+
+export interface AnalyzeTableBody {
+  menuText: string;
+  /**
+   * @minItems 2
+   * @maxItems 8
+   */
+  diners: Diner[];
+  cuisineContext?: string;
+  restaurantName?: string;
+  location?: string;
+}
+
+export interface TablePick {
+  /** Which diner this pick is for (their name or index label like "Diner 1") */
+  forDiner: string;
+  /** That diner's mood */
+  mood: string;
+  /** Verbatim dish name from the menu */
+  dishName: string;
+  /** One short, opinionated sentence explaining why this dish for this diner */
+  why: string;
+}
+
+export interface TableOrder {
+  /** One dish per diner, in input order */
+  picks: TablePick[];
+  /** Verbatim name of one extra dish to share around the table */
+  sharedDish: string;
+  /** Why the shared dish ties the order together */
+  sharedReason: string;
+  /** One short note about how the picks balance as a group order */
+  balanceNote: string;
+}
+
 /**
  * How confident the AI is in the recommendation
  */
@@ -104,6 +171,8 @@ export interface MenuRecommendation {
   location?: string;
   /** Real cited mentions from Reddit, Yelp, blogs, or local news that grounded this pick */
   localSources: LocalSource[];
+  /** AI-generated photoreal image of the recommended dish, as a data URL, when available */
+  dishImageDataUrl?: string;
   /** The original menu text the user pasted, returned so the result page can pre-fill the form for "pick again" */
   menuText?: string;
   /** The cuisine context the user supplied, returned for pre-fill */
@@ -122,5 +191,7 @@ export interface MenuHistoryItem {
   restaurantName?: string;
   /** The city / neighborhood, when provided */
   location?: string;
+  /** AI-generated dish image (data URL) when one was generated */
+  dishImageDataUrl?: string;
   createdAt: string;
 }

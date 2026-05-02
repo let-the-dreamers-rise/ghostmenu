@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import Home from "@/pages/home";
 import Result from "@/pages/result";
 import History from "@/pages/history";
+import Table from "@/pages/table";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -21,6 +22,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/table" component={Table} />
       <Route path="/history" component={History} />
       <Route path="/result/:id" component={Result} />
       <Route component={NotFound} />

@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
-import { useLocation } from "wouter";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "wouter";
 import {
   useAnalyzeMenu,
+  useOcrMenu,
   AnalyzeMenuBodyMood,
   type AnalyzeMenuBody,
 } from "@workspace/api-client-react";
@@ -16,7 +17,38 @@ import { LoadingState } from "@/components/loading-state";
 import { moodEmoji, moodLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { loadDraft, saveDraft } from "@/lib/draft-store";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, Camera, Loader2, Sparkles, Users } from "lucide-react";
+
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Couldn't read that file."));
+    reader.onload = () => {
+      const r = reader.result;
+      if (typeof r !== "string") {
+        reject(new Error("Couldn't read that file."));
+        return;
+      }
+      resolve(r);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function extractServerError(err: unknown): string {
+  let message = "Something went wrong.";
+  if (err && typeof err === "object" && "data" in err) {
+    const data = (err as { data?: unknown }).data;
+    if (data && typeof data === "object" && "error" in data) {
+      const e = (data as { error?: unknown }).error;
+      if (typeof e === "string" && e.trim()) message = e;
+    }
+  }
+  if (message === "Something went wrong." && err instanceof Error) {
+    message = err.message;
+  }
+  return message;
+}
 
 const MOOD_OPTIONS = [
   AnalyzeMenuBodyMood.hungry,
@@ -39,30 +71,52 @@ export default function Home() {
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const analyze = useAnalyzeMenu({
     mutation: {
-      onError: (err: unknown) => {
-        // Prefer the structured server error body when available so the
-        // user sees the actual reason (e.g. "no real local mentions for X")
-        // rather than the noisy "HTTP 404 Not Found: …" prefix.
-        let message = "Something went wrong.";
-        if (err && typeof err === "object" && "data" in err) {
-          const data = (err as { data?: unknown }).data;
-          if (data && typeof data === "object" && "error" in data) {
-            const e = (data as { error?: unknown }).error;
-            if (typeof e === "string" && e.trim()) message = e;
-          }
-        }
-        if (message === "Something went wrong." && err instanceof Error) {
-          message = err.message;
-        }
-        setErrorMsg(message);
-      },
+      onError: (err: unknown) => setErrorMsg(extractServerError(err)),
       onSuccess: (data) => {
         navigate(`/result/${data.id}`);
       },
     },
   });
+
+  const ocr = useOcrMenu({
+    mutation: {
+      onError: (err: unknown) => setErrorMsg(extractServerError(err)),
+      onSuccess: (data) => {
+        setMenuText(data.menuText);
+        if (data.detectedRestaurantName && !restaurantName.trim()) {
+          setRestaurantName(data.detectedRestaurantName);
+        }
+        if (data.detectedCuisine && !cuisineContext.trim()) {
+          setCuisineContext(data.detectedCuisine);
+        }
+      },
+    },
+  });
+
+  async function onPhotoSelected(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setErrorMsg(null);
+    if (!/^image\//.test(file.type)) {
+      setErrorMsg("Pick an image file.");
+      return;
+    }
+    if (file.size > 9 * 1024 * 1024) {
+      setErrorMsg("That photo is too big. Try one under 9MB.");
+      return;
+    }
+    try {
+      const dataUrl = await fileToDataUrl(file);
+      ocr.mutate({ data: { imageDataUrl: dataUrl } });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Couldn't read that file.");
+    }
+  }
 
   // Pre-fill from draft (e.g. "Pick again for another mood")
   useEffect(() => {
@@ -131,12 +185,39 @@ export default function Home() {
         <CardContent className="p-5 md:p-6">
           <form onSubmit={onSubmit} className="space-y-5">
             <div>
-              <Label htmlFor="menuText" className="text-sm font-medium">
-                The menu
-              </Label>
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="menuText" className="text-sm font-medium">
+                  The menu
+                </Label>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="sr-only"
+                  onChange={onPhotoSelected}
+                  data-testid="input-menu-photo"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={ocr.isPending}
+                  data-testid="button-snap-photo"
+                  className="gap-1.5"
+                >
+                  {ocr.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Camera className="h-4 w-4" />
+                  )}
+                  {ocr.isPending ? "Reading photo…" : "Snap a photo"}
+                </Button>
+              </div>
               <Textarea
                 id="menuText"
-                placeholder="Paste the full menu text here…"
+                placeholder="Paste the full menu text here, or snap a photo of the menu above…"
                 value={menuText}
                 onChange={(e) => setMenuText(e.target.value)}
                 className="mt-1.5 min-h-[180px] resize-y font-mono text-sm leading-relaxed"
@@ -256,6 +337,25 @@ export default function Home() {
         Real restaurants get real local intel. No restaurant name? You'll still
         get a confident pick — just based on the menu and your mood.
       </p>
+
+      <div className="mt-8">
+        <Link
+          href="/table"
+          className="group flex items-center gap-4 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/40"
+          data-testid="link-table-mode"
+        >
+          <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Users className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="font-medium text-foreground">Eating with people?</p>
+            <p className="text-sm text-muted-foreground">
+              Open Table mode — one coordinated order for the whole group.
+            </p>
+          </div>
+          <ArrowRight className="h-4 w-4 flex-shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+        </Link>
+      </div>
     </div>
   );
 }

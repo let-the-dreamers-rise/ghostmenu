@@ -15,5 +15,7 @@ export interface MenuHistoryItem {
   restaurantName?: string;
   /** The city / neighborhood, when provided */
   location?: string;
+  /** AI-generated dish image (data URL) when one was generated */
+  dishImageDataUrl?: string;
   createdAt: Date;
 }
