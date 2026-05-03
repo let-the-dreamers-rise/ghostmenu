@@ -600,3 +600,111 @@ export const GetMenuFavoritesResponseItem = zod.object({
   createdAt: zod.coerce.date(),
 });
 export const GetMenuFavoritesResponse = zod.array(GetMenuFavoritesResponseItem);
+
+/**
+ * Takes a dish or ingredient line and returns a plain-English explanation, what it tastes like, how to pronounce it, and how to order confidently
+ * @summary Decode an unfamiliar dish or ingredient
+ */
+export const DecodeDishBody = zod.object({
+  dish: zod
+    .string()
+    .describe(
+      "Unfamiliar dish, ingredient line, or short menu entry to decode",
+    ),
+  cuisineContext: zod
+    .string()
+    .optional()
+    .describe("Optional cuisine or restaurant context to disambiguate"),
+});
+
+export const decodeDishResponseTasteMin = 2;
+export const decodeDishResponseTasteMax = 5;
+
+export const DecodeDishResponse = zod.object({
+  dish: zod.string().describe("Echo of the input dish, normalized"),
+  plainEnglish: zod
+    .string()
+    .describe(
+      "One paragraph in plain English explaining what this dish actually is",
+    ),
+  taste: zod
+    .array(zod.string())
+    .min(decodeDishResponseTasteMin)
+    .max(decodeDishResponseTasteMax)
+    .describe("2-5 short flavor \/ texture descriptors"),
+  pronunciation: zod
+    .string()
+    .describe(
+      'A simple phonetic guide (e.g. \"OO-nee KROO-doh\"), or empty when the dish is plain English already',
+    ),
+  howToOrder: zod
+    .string()
+    .describe(
+      "One short sentence on how to confidently order it (mods, what to ask the server)",
+    ),
+  confidence: zod
+    .enum(["certain", "strong", "good"])
+    .describe("How sure the AI is about this decoding"),
+});
+
+/**
+ * Takes a dish name and returns a wine, cocktail, and non-alcoholic pairing each with a short reason
+ * @summary Suggest pairings for a dish
+ */
+export const PairDishBody = zod.object({
+  dish: zod.string().describe("Dish name to pair (verbatim or descriptive)"),
+  notes: zod
+    .string()
+    .optional()
+    .describe(
+      "Optional notes — heat level, restaurant context, dietary constraints",
+    ),
+});
+
+export const PairDishResponse = zod.object({
+  dish: zod.string(),
+  wine: zod
+    .object({
+      name: zod
+        .string()
+        .describe(
+          "Name of the pairing — verbatim from the menu when possible, otherwise a generic suggestion",
+        ),
+      note: zod.string().describe("One short sentence explaining why it works"),
+    })
+    .describe("A drink (or side) pairing for the recommended dish"),
+  cocktail: zod
+    .object({
+      name: zod
+        .string()
+        .describe(
+          "Name of the pairing — verbatim from the menu when possible, otherwise a generic suggestion",
+        ),
+      note: zod.string().describe("One short sentence explaining why it works"),
+    })
+    .describe("A drink (or side) pairing for the recommended dish"),
+  nonAlcoholic: zod
+    .object({
+      name: zod
+        .string()
+        .describe(
+          "Name of the pairing — verbatim from the menu when possible, otherwise a generic suggestion",
+        ),
+      note: zod.string().describe("One short sentence explaining why it works"),
+    })
+    .describe("A drink (or side) pairing for the recommended dish"),
+});
+
+/**
+ * Aggregate counters for the marketing landing page
+ * @summary Public usage stats
+ */
+export const GetMenuStatsResponse = zod.object({
+  picksMade: zod.number().describe("Total recommendations generated to date"),
+  restaurantsDecoded: zod
+    .number()
+    .describe("Distinct restaurants the system has been used on"),
+  tastingNotesGenerated: zod
+    .number()
+    .describe("Total tasting-note entries produced across picks"),
+});

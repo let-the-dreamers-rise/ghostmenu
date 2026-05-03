@@ -187,6 +187,72 @@ paths:
                 items:
                   $ref: "#/components/schemas/MenuHistoryItem"
 
+  /menu/decode:
+    post:
+      operationId: decodeDish
+      tags: [menu]
+      summary: Decode an unfamiliar dish or ingredient
+      description: Takes a dish or ingredient line and returns a plain-English explanation, what it tastes like, how to pronounce it, and how to order confidently
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DecodeDishBody"
+      responses:
+        "200":
+          description: Decoded dish
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DecodedDish"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /menu/pair:
+    post:
+      operationId: pairDish
+      tags: [menu]
+      summary: Suggest pairings for a dish
+      description: Takes a dish name and returns a wine, cocktail, and non-alcoholic pairing each with a short reason
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PairDishBody"
+      responses:
+        "200":
+          description: Pairings for the dish
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DishPairings"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /menu/stats:
+    get:
+      operationId: getMenuStats
+      tags: [menu]
+      summary: Public usage stats
+      description: Aggregate counters for the marketing landing page
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuStats"
+
 components:
   schemas:
     HealthStatus:
@@ -487,6 +553,98 @@ components:
           description: Save / unsave this recommendation
       required:
         - favorited
+
+    DecodeDishBody:
+      type: object
+      properties:
+        dish:
+          type: string
+          description: Unfamiliar dish, ingredient line, or short menu entry to decode
+        cuisineContext:
+          type: string
+          description: Optional cuisine or restaurant context to disambiguate
+      required:
+        - dish
+
+    DecodedDish:
+      type: object
+      properties:
+        dish:
+          type: string
+          description: Echo of the input dish, normalized
+        plainEnglish:
+          type: string
+          description: One paragraph in plain English explaining what this dish actually is
+        taste:
+          type: array
+          minItems: 2
+          maxItems: 5
+          items:
+            type: string
+          description: 2-5 short flavor / texture descriptors
+        pronunciation:
+          type: string
+          description: A simple phonetic guide (e.g. "OO-nee KROO-doh"), or empty when the dish is plain English already
+        howToOrder:
+          type: string
+          description: One short sentence on how to confidently order it (mods, what to ask the server)
+        confidence:
+          type: string
+          enum: [certain, strong, good]
+          description: How sure the AI is about this decoding
+      required:
+        - dish
+        - plainEnglish
+        - taste
+        - pronunciation
+        - howToOrder
+        - confidence
+
+    PairDishBody:
+      type: object
+      properties:
+        dish:
+          type: string
+          description: Dish name to pair (verbatim or descriptive)
+        notes:
+          type: string
+          description: Optional notes — heat level, restaurant context, dietary constraints
+      required:
+        - dish
+
+    DishPairings:
+      type: object
+      properties:
+        dish:
+          type: string
+        wine:
+          $ref: "#/components/schemas/Pairing"
+        cocktail:
+          $ref: "#/components/schemas/Pairing"
+        nonAlcoholic:
+          $ref: "#/components/schemas/Pairing"
+      required:
+        - dish
+        - wine
+        - cocktail
+        - nonAlcoholic
+
+    MenuStats:
+      type: object
+      properties:
+        picksMade:
+          type: integer
+          description: Total recommendations generated to date
+        restaurantsDecoded:
+          type: integer
+          description: Distinct restaurants the system has been used on
+        tastingNotesGenerated:
+          type: integer
+          description: Total tasting-note entries produced across picks
+      required:
+        - picksMade
+        - restaurantsDecoded
+        - tastingNotesGenerated
 
     MenuHistoryItem:
       type: object

@@ -1,17 +1,22 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db, recommendationsTable, type LocalSourceRecord } from "@workspace/db";
 import {
   AnalyzeMenuBody,
   AnalyzeMenuResponse,
   AnalyzeTableBody,
   AnalyzeTableResponse,
+  DecodeDishBody,
+  DecodeDishResponse,
   GetMenuFavoritesResponse,
   GetMenuHistoryResponse,
   GetMenuRecommendationParams,
   GetMenuRecommendationResponse,
+  GetMenuStatsResponse,
   OcrMenuBody,
   OcrMenuResponse,
+  PairDishBody,
+  PairDishResponse,
   UpdateMenuRecommendationBody,
   UpdateMenuRecommendationParams,
   UpdateMenuRecommendationResponse,
@@ -21,6 +26,8 @@ import { generateRecommendation, type Mood } from "../lib/recommend";
 import { generateDishImageDataUrl } from "../lib/dish-image";
 import { isValidImageDataUrl, ocrMenuImage } from "../lib/ocr";
 import { generateTableOrder, type TableDiner } from "../lib/table";
+import { decodeDish } from "../lib/decode";
+import { generatePairings } from "../lib/pair";
 
 const router: IRouter = Router();
 
@@ -432,6 +439,89 @@ router.patch(
   }),
 );
 
+
+router.post(
+  "/menu/decode",
+  wrap(async (req, res) => {
+    const parsed = DecodeDishBody.safeParse(req.body);
+    if (!parsed.success) {
+      const first = parsed.error.issues[0];
+      throw new HttpError(
+        400,
+        first ? `Invalid ${first.path.join(".")}: ${first.message}` : "Invalid body",
+        "invalid_body",
+      );
+    }
+    const dish = parsed.data.dish.trim();
+    if (dish.length < 2) {
+      throw new HttpError(400, "Type a dish or ingredient to decode.", "dish_too_short");
+    }
+    if (dish.length > 400) {
+      throw new HttpError(400, "Keep it to a single dish or short line.", "dish_too_long");
+    }
+    const ctx = parsed.data.cuisineContext?.trim();
+    if (ctx && ctx.length > 200) {
+      throw new HttpError(400, "Cuisine context is too long.", "context_too_long");
+    }
+    const draft = await decodeDish(
+      { dish, cuisineContext: ctx || undefined },
+      req.log,
+    );
+    res.json(DecodeDishResponse.parse(draft));
+  }),
+);
+
+router.post(
+  "/menu/pair",
+  wrap(async (req, res) => {
+    const parsed = PairDishBody.safeParse(req.body);
+    if (!parsed.success) {
+      const first = parsed.error.issues[0];
+      throw new HttpError(
+        400,
+        first ? `Invalid ${first.path.join(".")}: ${first.message}` : "Invalid body",
+        "invalid_body",
+      );
+    }
+    const dish = parsed.data.dish.trim();
+    if (dish.length < 2) {
+      throw new HttpError(400, "Type a dish to pair.", "dish_too_short");
+    }
+    if (dish.length > 400) {
+      throw new HttpError(400, "Keep it to a single dish or short line.", "dish_too_long");
+    }
+    const notes = parsed.data.notes?.trim();
+    if (notes && notes.length > 200) {
+      throw new HttpError(400, "Notes are too long.", "notes_too_long");
+    }
+    const draft = await generatePairings(
+      { dish, notes: notes || undefined },
+      req.log,
+    );
+    res.json(PairDishResponse.parse(draft));
+  }),
+);
+
+router.get(
+  "/menu/stats",
+  wrap(async (_req, res) => {
+    const [row] = await db
+      .select({
+        picksMade: sql<number>`count(*)::int`,
+        restaurantsDecoded: sql<number>`count(distinct lower(${recommendationsTable.restaurantName}))::int`,
+        tastingNotesGenerated: sql<number>`coalesce(sum(coalesce(jsonb_array_length(${recommendationsTable.whatYoullTaste}), 0)), 0)::int`,
+      })
+      .from(recommendationsTable);
+
+    res.json(
+      GetMenuStatsResponse.parse({
+        picksMade: row?.picksMade ?? 0,
+        restaurantsDecoded: row?.restaurantsDecoded ?? 0,
+        tastingNotesGenerated: row?.tastingNotesGenerated ?? 0,
+      }),
+    );
+  }),
+);
 
 router.use((err: unknown, req: Request, res: Response, _next: NextFunction): void => {
   if (err instanceof HttpError) {

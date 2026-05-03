@@ -9,16 +9,18 @@ const NAV = [
     label: "Order",
     match: (p: string) => p === "/order" || p.startsWith("/result"),
   },
+  { href: "/decode", label: "Decode", match: (p: string) => p.startsWith("/decode") },
+  { href: "/pair", label: "Pair", match: (p: string) => p.startsWith("/pair") },
   { href: "/table", label: "Table", match: (p: string) => p.startsWith("/table") },
-  {
-    href: "/history",
-    label: "History",
-    match: (p: string) => p.startsWith("/history"),
-  },
   {
     href: "/pricing",
     label: "Pricing",
     match: (p: string) => p.startsWith("/pricing"),
+  },
+  {
+    href: "/story",
+    label: "Story",
+    match: (p: string) => p.startsWith("/story"),
   },
 ];
 

@@ -19,12 +19,17 @@ import type {
 import type {
   AnalyzeMenuBody,
   AnalyzeTableBody,
+  DecodeDishBody,
+  DecodedDish,
+  DishPairings,
   ErrorResponse,
   HealthStatus,
   MenuHistoryItem,
   MenuRecommendation,
+  MenuStats,
   OcrMenuBody,
   OcrMenuResponse,
+  PairDishBody,
   TableOrder,
   UpdateMenuRecommendationBody,
 } from "./api.schemas";
@@ -697,6 +702,256 @@ export function useGetMenuFavorites<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetMenuFavoritesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Takes a dish or ingredient line and returns a plain-English explanation, what it tastes like, how to pronounce it, and how to order confidently
+ * @summary Decode an unfamiliar dish or ingredient
+ */
+export const getDecodeDishUrl = () => {
+  return `/api/menu/decode`;
+};
+
+export const decodeDish = async (
+  decodeDishBody: DecodeDishBody,
+  options?: RequestInit,
+): Promise<DecodedDish> => {
+  return customFetch<DecodedDish>(getDecodeDishUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(decodeDishBody),
+  });
+};
+
+export const getDecodeDishMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof decodeDish>>,
+    TError,
+    { data: BodyType<DecodeDishBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof decodeDish>>,
+  TError,
+  { data: BodyType<DecodeDishBody> },
+  TContext
+> => {
+  const mutationKey = ["decodeDish"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof decodeDish>>,
+    { data: BodyType<DecodeDishBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return decodeDish(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DecodeDishMutationResult = NonNullable<
+  Awaited<ReturnType<typeof decodeDish>>
+>;
+export type DecodeDishMutationBody = BodyType<DecodeDishBody>;
+export type DecodeDishMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Decode an unfamiliar dish or ingredient
+ */
+export const useDecodeDish = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof decodeDish>>,
+    TError,
+    { data: BodyType<DecodeDishBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof decodeDish>>,
+  TError,
+  { data: BodyType<DecodeDishBody> },
+  TContext
+> => {
+  return useMutation(getDecodeDishMutationOptions(options));
+};
+
+/**
+ * Takes a dish name and returns a wine, cocktail, and non-alcoholic pairing each with a short reason
+ * @summary Suggest pairings for a dish
+ */
+export const getPairDishUrl = () => {
+  return `/api/menu/pair`;
+};
+
+export const pairDish = async (
+  pairDishBody: PairDishBody,
+  options?: RequestInit,
+): Promise<DishPairings> => {
+  return customFetch<DishPairings>(getPairDishUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(pairDishBody),
+  });
+};
+
+export const getPairDishMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof pairDish>>,
+    TError,
+    { data: BodyType<PairDishBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof pairDish>>,
+  TError,
+  { data: BodyType<PairDishBody> },
+  TContext
+> => {
+  const mutationKey = ["pairDish"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof pairDish>>,
+    { data: BodyType<PairDishBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return pairDish(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PairDishMutationResult = NonNullable<
+  Awaited<ReturnType<typeof pairDish>>
+>;
+export type PairDishMutationBody = BodyType<PairDishBody>;
+export type PairDishMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Suggest pairings for a dish
+ */
+export const usePairDish = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof pairDish>>,
+    TError,
+    { data: BodyType<PairDishBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof pairDish>>,
+  TError,
+  { data: BodyType<PairDishBody> },
+  TContext
+> => {
+  return useMutation(getPairDishMutationOptions(options));
+};
+
+/**
+ * Aggregate counters for the marketing landing page
+ * @summary Public usage stats
+ */
+export const getGetMenuStatsUrl = () => {
+  return `/api/menu/stats`;
+};
+
+export const getMenuStats = async (
+  options?: RequestInit,
+): Promise<MenuStats> => {
+  return customFetch<MenuStats>(getGetMenuStatsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMenuStatsQueryKey = () => {
+  return [`/api/menu/stats`] as const;
+};
+
+export const getGetMenuStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMenuStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMenuStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMenuStatsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMenuStats>>> = ({
+    signal,
+  }) => getMenuStats({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMenuStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetMenuStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMenuStats>>
+>;
+export type GetMenuStatsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Public usage stats
+ */
+
+export function useGetMenuStats<
+  TData = Awaited<ReturnType<typeof getMenuStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMenuStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetMenuStatsQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

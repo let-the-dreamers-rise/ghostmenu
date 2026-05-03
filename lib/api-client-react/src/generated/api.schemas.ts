@@ -212,6 +212,67 @@ export interface UpdateMenuRecommendationBody {
   favorited: boolean;
 }
 
+export interface DecodeDishBody {
+  /** Unfamiliar dish, ingredient line, or short menu entry to decode */
+  dish: string;
+  /** Optional cuisine or restaurant context to disambiguate */
+  cuisineContext?: string;
+}
+
+/**
+ * How sure the AI is about this decoding
+ */
+export type DecodedDishConfidence =
+  (typeof DecodedDishConfidence)[keyof typeof DecodedDishConfidence];
+
+export const DecodedDishConfidence = {
+  certain: "certain",
+  strong: "strong",
+  good: "good",
+} as const;
+
+export interface DecodedDish {
+  /** Echo of the input dish, normalized */
+  dish: string;
+  /** One paragraph in plain English explaining what this dish actually is */
+  plainEnglish: string;
+  /**
+   * 2-5 short flavor / texture descriptors
+   * @minItems 2
+   * @maxItems 5
+   */
+  taste: string[];
+  /** A simple phonetic guide (e.g. "OO-nee KROO-doh"), or empty when the dish is plain English already */
+  pronunciation: string;
+  /** One short sentence on how to confidently order it (mods, what to ask the server) */
+  howToOrder: string;
+  /** How sure the AI is about this decoding */
+  confidence: DecodedDishConfidence;
+}
+
+export interface PairDishBody {
+  /** Dish name to pair (verbatim or descriptive) */
+  dish: string;
+  /** Optional notes — heat level, restaurant context, dietary constraints */
+  notes?: string;
+}
+
+export interface DishPairings {
+  dish: string;
+  wine: Pairing;
+  cocktail: Pairing;
+  nonAlcoholic: Pairing;
+}
+
+export interface MenuStats {
+  /** Total recommendations generated to date */
+  picksMade: number;
+  /** Distinct restaurants the system has been used on */
+  restaurantsDecoded: number;
+  /** Total tasting-note entries produced across picks */
+  tastingNotesGenerated: number;
+}
+
 export interface MenuHistoryItem {
   id: string;
   dishName: string;

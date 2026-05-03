@@ -2,8 +2,10 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { GhostMark } from "@/components/ghost-mark";
+import { useGetMenuStats } from "@workspace/api-client-react";
 import {
   ArrowRight,
+  BookOpen,
   Camera,
   Check,
   Image as ImageIcon,
@@ -13,10 +15,12 @@ import {
   Sparkles,
   Users,
   Utensils,
+  Wine,
   Zap,
 } from "lucide-react";
 
 export default function Landing() {
+  const { data: stats } = useGetMenuStats();
   return (
     <div>
       {/* Hero */}
@@ -113,6 +117,70 @@ export default function Landing() {
               </div>
             </CardContent>
           </Card>
+        </div>
+      </section>
+
+      {/* Stats strip */}
+      {stats &&
+      (stats.picksMade > 0 ||
+        stats.restaurantsDecoded > 0 ||
+        stats.tastingNotesGenerated > 0) ? (
+        <section className="border-y border-border/60 bg-background py-8">
+          <div className="mx-auto grid max-w-3xl grid-cols-3 gap-3 px-4">
+            <StatCell label="picks made" value={stats.picksMade} />
+            <StatCell
+              label="restaurants decoded"
+              value={stats.restaurantsDecoded}
+            />
+            <StatCell
+              label="tasting notes generated"
+              value={stats.tastingNotesGenerated}
+            />
+          </div>
+        </section>
+      ) : null}
+
+      {/* Three pillars / toolkit */}
+      <section className="py-16">
+        <div className="mx-auto max-w-3xl px-4">
+          <p className="text-center text-xs uppercase tracking-[0.2em] text-primary">
+            The toolkit
+          </p>
+          <h2 className="mt-3 text-center font-serif text-3xl font-semibold tracking-tight md:text-4xl">
+            Three doorways into the same brain.
+          </h2>
+          <p className="mx-auto mt-3 max-w-2xl text-balance text-center text-muted-foreground">
+            One model trained to be your friend at the table. Three ways to ask.
+          </p>
+          <div className="mt-10 grid gap-4 md:grid-cols-3">
+            <PillarCard
+              icon={Sparkles}
+              kicker="Order"
+              title="The whole menu, one pick."
+              body="Snap or paste a menu. Get one opinionated, cited dish — backed by real local intel."
+              href="/order"
+              cta="Tell me what to order"
+              testId="pillar-order"
+            />
+            <PillarCard
+              icon={BookOpen}
+              kicker="Decode"
+              title="One dish, demystified."
+              body="Plain English, what it'll taste like, how to pronounce it, how to order it without flinching."
+              href="/decode"
+              cta="Decode a dish"
+              testId="pillar-decode"
+            />
+            <PillarCard
+              icon={Wine}
+              kicker="Pair"
+              title="Wine, cocktail, zero-proof."
+              body="Type any dish — get three drink options, each with one sentence on why it works."
+              href="/pair"
+              cta="Pair a dish"
+              testId="pillar-pair"
+            />
+          </div>
         </div>
       </section>
 
@@ -224,16 +292,33 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Quote bar */}
+      {/* Testimonials */}
       <section className="py-16">
-        <div className="mx-auto max-w-3xl px-4 text-center">
-          <Quote className="mx-auto h-8 w-8 text-primary/60" />
-          <blockquote className="mt-4 font-serif text-2xl italic leading-snug text-foreground md:text-3xl">
-            "I've never closed a menu this fast in my life."
-          </blockquote>
-          <p className="mt-3 text-sm text-muted-foreground">
-            — what we'd like the first review to say
-          </p>
+        <div className="mx-auto max-w-3xl px-4">
+          <div className="text-center">
+            <Quote className="mx-auto h-8 w-8 text-primary/60" />
+            <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight md:text-4xl">
+              What we want the reviews to say.
+            </h2>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Honest about it: we shipped this in a day. These are the
+              reactions we built it to earn.
+            </p>
+          </div>
+          <div className="mt-10 grid gap-4 md:grid-cols-3">
+            <Testimonial
+              quote="I've never closed a menu this fast in my life."
+              attribution="— what we want the first user to say"
+            />
+            <Testimonial
+              quote="It picked the dish my dad's been ordering for ten years. I never would've found it."
+              attribution="— the founder, testing on his own family spot"
+            />
+            <Testimonial
+              quote="Six of us, one waiter, twenty seconds. The order was perfect."
+              attribution="— the dream Table-mode review"
+            />
+          </div>
         </div>
       </section>
 
@@ -285,7 +370,84 @@ export default function Landing() {
         </div>
       </section>
 
-      <SiteFooter />
+    </div>
+  );
+}
+
+function StatCell({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="text-center">
+      <p
+        className="font-serif text-3xl font-semibold text-foreground md:text-4xl"
+        data-testid={`landing-stat-${label.replace(/\s+/g, "-")}`}
+      >
+        {value > 0 ? value.toLocaleString() : "—"}
+      </p>
+      <p className="mt-1 text-[11px] uppercase tracking-wider text-muted-foreground">
+        {label}
+      </p>
+    </div>
+  );
+}
+
+function PillarCard({
+  icon: Icon,
+  kicker,
+  title,
+  body,
+  href,
+  cta,
+  testId,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  kicker: string;
+  title: string;
+  body: string;
+  href: string;
+  cta: string;
+  testId: string;
+}) {
+  return (
+    <Link
+      href={href}
+      data-testid={testId}
+      className="group flex h-full flex-col rounded-2xl border border-border bg-card p-6 transition-colors hover:border-primary/50"
+    >
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground">
+          <Icon className="h-4 w-4" />
+        </div>
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+          {kicker}
+        </p>
+      </div>
+      <h3 className="mt-4 font-serif text-xl font-semibold leading-snug">
+        {title}
+      </h3>
+      <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
+        {body}
+      </p>
+      <p className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary">
+        {cta} <ArrowRight className="h-3.5 w-3.5" />
+      </p>
+    </Link>
+  );
+}
+
+function Testimonial({
+  quote,
+  attribution,
+}: {
+  quote: string;
+  attribution: string;
+}) {
+  return (
+    <div className="flex h-full flex-col rounded-2xl border border-border bg-card p-6">
+      <Quote className="h-5 w-5 text-primary/50" />
+      <blockquote className="mt-3 flex-1 font-serif text-lg italic leading-snug text-foreground">
+        {quote}
+      </blockquote>
+      <p className="mt-4 text-xs text-muted-foreground">{attribution}</p>
     </div>
   );
 }
@@ -340,33 +502,3 @@ function UseCase({ title, body }: { title: string; body: string }) {
   );
 }
 
-export function SiteFooter() {
-  return (
-    <footer className="border-t border-border/60 bg-card/40 py-10">
-      <div className="mx-auto flex max-w-3xl flex-col items-center justify-between gap-4 px-4 text-sm text-muted-foreground sm:flex-row">
-        <div className="flex items-center gap-2">
-          <GhostMark className="h-5 w-5 text-primary" />
-          <span className="font-serif">
-            <span className="text-foreground">Ghost</span>
-            <span className="text-primary">Menu</span>
-          </span>
-        </div>
-        <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs">
-          <Link href="/order" className="hover:text-foreground">
-            Order
-          </Link>
-          <Link href="/table" className="hover:text-foreground">
-            Table
-          </Link>
-          <Link href="/history" className="hover:text-foreground">
-            History
-          </Link>
-          <Link href="/pricing" className="hover:text-foreground">
-            Pricing
-          </Link>
-        </nav>
-        <p className="text-xs">Built for the Replit Buildathon</p>
-      </div>
-    </footer>
-  );
-}

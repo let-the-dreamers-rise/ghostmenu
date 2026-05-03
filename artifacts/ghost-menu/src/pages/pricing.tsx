@@ -2,7 +2,6 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Check, Sparkles, Store, Utensils } from "lucide-react";
-import { SiteFooter } from "./landing";
 
 interface Plan {
   name: string;
@@ -214,7 +213,6 @@ export default function Pricing() {
         </div>
       </section>
 
-      <SiteFooter />
     </div>
   );
 }
