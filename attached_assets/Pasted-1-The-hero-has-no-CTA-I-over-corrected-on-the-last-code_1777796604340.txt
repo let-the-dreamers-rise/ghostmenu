@@ -1,0 +1,28 @@
+1. The hero has no CTA. I over-corrected on the last code-review comment and stripped both buttons. Right now a first-time visitor scrolls past a sample card, a stats strip, and three pillars before finding a button. Restore one primary CTA in the hero. "Tell me what to order →" Above the fold. Non-negotiable.
+
+2. The stats strip is embarrassing. It currently reads 5 — 15 (picks made: 5, restaurants decoded: em-dash, tasting notes: 15). Two problems: (a) my "show 0 instead of em-dash" fix didn't take — restaurantsDecoded is rendering as — still (probably nullish, not numeric 0). (b) Even if fixed, 5 picks made makes the product look dead. Either seed real demo numbers, hide the strip until the count is meaningful (≥50), or replace with qualitative proof ("Built in 24 hours · 5 surfaces · cited from real reviews").
+
+3. The /story page reads like a brag sheet, not a story. Sections titled THE 24-HOUR SCORECARD, WHAT ONE PERSON AND ONE AGENT SHIPPED, 208 FILES IN THE REPO, 19,480 LINES OF CODE, 18 GIT COMMITS. This is meta-content about the making, not the product. Judges who've already decided to score the build will skim it; judges who haven't will be annoyed. Cut it in half. Keep: founder note, one timeline, one demo video script. Drop: the scorecard, the literal "Build a thing that picks one dish off any menu" prompt quote (cringe), the LinkedIn long-form copy block (nobody clicks "copy LinkedIn post"), maybe one of the before/after cards.
+
+4. Pizzeria Bianco is everywhere. Hero sample card, testimonials, story page. It reads like one fixture being recycled. Either rotate through 3 real-feeling examples on the landing, or label it explicitly as "Sample pick".
+
+5. Decode and Pair feel like padding. They're two near-identical form pages with example chips. They expand surface area but they don't build on each other. Consider: (a) showing a pre-rendered example result above the form so visitors see the output without clicking, or (b) collapsing them into one "Decode + Pair" page with a tab.
+
+6. The "founder quote" testimonials on landing + "Founder note" on /story is two helpings of the same voice. Pick one location.
+
+7. /history empty state is a dead end. First-time visitors land on "No picks yet." with one button. Seed it with 2-3 example picks tagged "sample" so the page demonstrates value before the user has used it.
+
+8. /pricing exists with no checkout wired. Judges click Pricing. If "Start Table" doesn't go anywhere real, either wire Stripe (Replit has the integration) or change the CTAs to "Join the waitlist" so it's not a broken promise.
+
+9. The header is cluttered on mobile-priority site. Order, Decode, Pair, Table, History, Pricing, Story + Order Now — 8 nav items on a "mobile-first" app. Collapse Decode/Pair under "Tools", drop Story from the header (footer pill already covers it).
+
+10. Name vs. value prop. "GhostMenu" is cute but doesn't telegraph the function. The tagline "Stop reading the menu. Just order." is doing the heavy lifting — make sure that line is in the OG image and demo thumbnail too.
+
+What to do in your remaining time, ranked by ROI
+Restore hero CTA. (5 min)
+Fix the stats strip — either seed it or hide it. (15 min)
+Trim /story by 40% — kill the scorecard and prompt quote. (30 min)
+Record the 80-second demo video. You don't have one. This is the single biggest gap for a buildathon. The script is in /story; just record it.
+Pick ONE killer example beyond Bianco for the landing.
+Either wire pricing or soften it.
+Want me to switch to Build mode and execute items 1-3 and 5 in one pass? Items 4 and 6 you'll need to weigh in on.

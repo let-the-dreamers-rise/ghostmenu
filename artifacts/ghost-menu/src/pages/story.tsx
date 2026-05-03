@@ -2,10 +2,6 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  useGetMenuStats,
-  type MenuStats,
-} from "@workspace/api-client-react";
 import { GhostMark } from "@/components/ghost-mark";
 import {
   ArrowRight,
@@ -23,72 +19,6 @@ import {
   Users,
   Wine,
 } from "lucide-react";
-
-const LAUNCH_DATE = "May 3, 2026";
-
-function statsAreEmpty(s: MenuStats): boolean {
-  return (
-    s.picksMade === 0 &&
-    s.restaurantsDecoded === 0 &&
-    s.tastingNotesGenerated === 0
-  );
-}
-
-function Metric({
-  label,
-  value,
-  sub,
-}: {
-  label: string;
-  value: string;
-  sub: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-border bg-card/50 p-4">
-      <p className="font-serif text-3xl font-semibold text-foreground">
-        {value}
-      </p>
-      <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-        {label}
-      </p>
-      <p className="mt-1 text-xs text-muted-foreground">{sub}</p>
-    </div>
-  );
-}
-
-function BeforeAfter({
-  before,
-  afterImg,
-  afterLabel,
-  caption,
-}: {
-  before: React.ReactNode;
-  afterImg: string;
-  afterLabel: string;
-  caption: string;
-}) {
-  return (
-    <Card data-testid="story-before-after">
-      <CardContent className="p-5">
-        <div className="rounded-xl border border-dashed border-border bg-background p-5">
-          {before}
-        </div>
-        <div className="mt-4 overflow-hidden rounded-xl border border-border bg-background">
-          <img
-            src={afterImg}
-            alt={afterLabel}
-            loading="lazy"
-            className="block w-full"
-          />
-        </div>
-        <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
-          {afterLabel}
-        </p>
-        <p className="mt-1 text-sm text-muted-foreground">{caption}</p>
-      </CardContent>
-    </Card>
-  );
-}
 
 function CopyButton({
   value,
@@ -260,36 +190,7 @@ const X_THREAD = [
   "8/ Try it on the next menu in front of you → ghostmenu.app · Built with @Replit Agent. The story of the 24-hour build, the agent receipts, and the demo video script are on /story.",
 ];
 
-const LINKEDIN_POST = `I shipped a real product in 24 hours with Replit Agent. It's called GhostMenu, and it tells you what to order at any restaurant.
-
-Here's the thing about AI restaurant tools: they hallucinate. They invent dishes. They give you a top-5 list with hedging on every line. They feel like a chatbot wearing a chef's hat.
-
-GhostMenu does the opposite. You snap or paste a menu, pick your mood, drop the restaurant name, and you get ONE dish. With a tagline. With a photoreal AI-rendered plate. With cited quotes from real Reddit threads and Yelp reviews. With an insider tip. With a backup. Like a friend who's been there ten times and just tells you, with a little wink, exactly what to get.
-
-A few things I'm proud of:
-
-→ The model is FORBIDDEN from picking a dish that isn't on the menu. The guardrail is in the system prompt AND in the parser. No hallucinated risottos.
-
-→ Vision OCR for snapping menus. Photoreal AI plates. Both gracefully degrade so the core recommendation always ships.
-
-→ Table mode: add 6 diners with moods and dietary constraints, get a coordinated order with a shared plate. Built in a single agent session.
-
-→ Two bonus tools — Decode (what is this dish, really?) and Pair (wine, cocktail, zero-proof) — sharing the same brain as the main pick engine.
-
-→ Per-visitor cookie-scoped favorites and history. No accounts. Free for the first 5 picks.
-
-The whole stack: Express + Drizzle + Postgres + OpenAI on the back, React + Vite + wouter on the front, contract-first OpenAPI with codegen so the client and server can never drift. Replit Agent drove the entire build. I had one collaborator, no team, no overnight builds.
-
-If you've ever stared at a menu while the waiter hovered, this is for you.
-
-Try it: ghostmenu.app
-The 24-hour build story: ghostmenu.app/story
-
-#BuildInPublic #ReplitAgent #AI`;
-
 export default function Story() {
-  const { data: stats } = useGetMenuStats();
-
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-8">
       <div className="text-center">
@@ -329,150 +230,6 @@ export default function Story() {
           </p>
         </CardContent>
       </Card>
-
-      {/* Stats strip */}
-      {stats ? (
-        statsAreEmpty(stats) ? (
-          <div className="mt-10 rounded-2xl border border-primary/30 bg-card/60 p-5 text-center">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-              Launch day
-            </p>
-            <p className="mt-1 font-serif text-2xl font-semibold text-foreground">
-              {LAUNCH_DATE}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              The picks meter starts the moment the first diner taps order.
-            </p>
-          </div>
-        ) : (
-          <div className="mt-10 grid grid-cols-3 gap-3 rounded-2xl border border-border bg-card/40 p-5">
-            <Stat label="picks made" value={stats.picksMade} />
-            <Stat
-              label="restaurants decoded"
-              value={stats.restaurantsDecoded}
-            />
-            <Stat
-              label="tasting notes generated"
-              value={stats.tastingNotesGenerated}
-            />
-          </div>
-        )
-      ) : null}
-
-      {/* Build metrics */}
-      <section className="mt-14">
-        <p className="text-xs uppercase tracking-[0.2em] text-primary">
-          The 24-hour scorecard
-        </p>
-        <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight md:text-4xl">
-          What one person and one agent shipped.
-        </h2>
-        <p className="mt-3 max-w-2xl text-muted-foreground">
-          Counted from this codebase. No vanity metrics — every number is
-          something a reviewer can <code>grep</code> for.
-        </p>
-        <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Metric label="agent tasks merged" value="5" sub="contract-first phases" />
-          <Metric label="files in the repo" value="208" sub="ts + tsx, app + libs" />
-          <Metric label="lines of code" value="19,480" sub="counted at submission" />
-          <Metric label="git commits" value="18" sub="every milestone tagged" />
-        </div>
-      </section>
-
-      {/* Before / after */}
-      <section className="mt-14">
-        <p className="text-xs uppercase tracking-[0.2em] text-primary">
-          Before & after
-        </p>
-        <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight md:text-4xl">
-          From a blank Replit to a real product.
-        </h2>
-        <p className="mt-3 max-w-2xl text-muted-foreground">
-          One prompt to start, four shippable surfaces by the end. Every
-          screenshot below is rendered live by the same codebase the judges
-          can clone and run.
-        </p>
-
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
-          <BeforeAfter
-            before={
-              <>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                  Before · hour 0
-                </p>
-                <p className="mt-3 font-serif text-2xl text-foreground">
-                  "Build a thing that picks one dish off any menu — like a
-                  friend who knows the spot."
-                </p>
-                <p className="mt-3 text-xs text-muted-foreground">
-                  One sentence in the Replit Agent prompt box. No design
-                  system, no schema, no routes.
-                </p>
-              </>
-            }
-            afterImg="/story/landing.jpg"
-            afterLabel="After · the marketing landing"
-            caption="Cream + tomato palette, three-pillar toolkit, live stats strip, honest testimonials — all rendered from this repo."
-          />
-          <BeforeAfter
-            before={
-              <>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                  Before · hour 0
-                </p>
-                <p className="mt-3 font-serif text-2xl text-foreground">
-                  No menu parser. No vision. No way to type "what should I
-                  order at Pizzeria Bianco" and get an answer.
-                </p>
-                <p className="mt-3 text-xs text-muted-foreground">
-                  The OCR + recommendation pipeline didn't exist.
-                </p>
-              </>
-            }
-            afterImg="/story/order.jpg"
-            afterLabel="After · the Order flow"
-            caption="Sample menus pre-loaded so anyone can try in one tap. Snap-a-photo OCR for real menus. Restaurant + city for local intel."
-          />
-          <BeforeAfter
-            before={
-              <>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                  Before · hour 0
-                </p>
-                <p className="mt-3 font-serif text-2xl text-foreground">
-                  Diners stared at "uni crudo" and Googled it under the table.
-                </p>
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Decode and Pair didn't exist. The product felt like one
-                  mechanic.
-                </p>
-              </>
-            }
-            afterImg="/story/decode.jpg"
-            afterLabel="After · the Decode tool"
-            caption="One textarea, one CTA, plain English in three seconds — pronunciation, taste, how to order it without flinching."
-          />
-          <BeforeAfter
-            before={
-              <>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                  Before · hour 0
-                </p>
-                <p className="mt-3 font-serif text-2xl text-foreground">
-                  Six people, one waiter, no plan. Everyone reads the menu
-                  twice and orders the same thing anyway.
-                </p>
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Coordinated multi-diner ordering didn't exist anywhere.
-                </p>
-              </>
-            }
-            afterImg="/story/table.jpg"
-            afterLabel="After · Table mode"
-            caption="Up to 6 diners with moods + dietary constraints, one coordinated order with a shared plate that ties the table together."
-          />
-        </div>
-      </section>
 
       {/* 24-hour timeline */}
       <section className="mt-14">
@@ -643,27 +400,6 @@ export default function Story() {
           </CardContent>
         </Card>
 
-        {/* LinkedIn long-form */}
-        <Card className="mt-3" data-testid="story-linkedin-post">
-          <CardContent className="p-5 md:p-6">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <MessageSquareQuote className="h-4 w-4 text-primary" />
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                  LinkedIn — long-form post
-                </p>
-              </div>
-              <CopyButton
-                value={LINKEDIN_POST}
-                label="post"
-                testId="copy-linkedin"
-              />
-            </div>
-            <pre className="mt-4 whitespace-pre-wrap rounded-xl border border-border bg-background p-4 font-sans text-sm leading-relaxed text-foreground">
-              {LINKEDIN_POST}
-            </pre>
-          </CardContent>
-        </Card>
       </section>
 
       {/* Final CTA */}
@@ -696,23 +432,6 @@ export default function Story() {
           </CardContent>
         </Card>
       </section>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  const display = value > 0 ? value.toLocaleString() : "—";
-  return (
-    <div className="text-center">
-      <p
-        className="font-serif text-3xl font-semibold text-foreground md:text-4xl"
-        data-testid={`stat-${label.replace(/\s+/g, "-")}`}
-      >
-        {display}
-      </p>
-      <p className="mt-1 text-[11px] uppercase tracking-wider text-muted-foreground">
-        {label}
-      </p>
     </div>
   );
 }

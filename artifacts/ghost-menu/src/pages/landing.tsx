@@ -3,27 +3,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { GhostMark } from "@/components/ghost-mark";
 import {
-  useGetMenuStats,
-  type MenuStats,
-} from "@workspace/api-client-react";
-
-const LAUNCH_DATE = "May 3, 2026";
-
-function statsAreEmpty(s: MenuStats): boolean {
-  return (
-    s.picksMade === 0 &&
-    s.restaurantsDecoded === 0 &&
-    s.tastingNotesGenerated === 0
-  );
-}
-import {
   ArrowRight,
   BookOpen,
   Camera,
   Check,
   Image as ImageIcon,
   MessageSquareQuote,
-  Quote,
   Search,
   Sparkles,
   Users,
@@ -33,7 +18,6 @@ import {
 } from "lucide-react";
 
 export default function Landing() {
-  const { data: stats } = useGetMenuStats();
   return (
     <div>
       {/* Hero */}
@@ -63,13 +47,31 @@ export default function Landing() {
             tell us your mood, and get one opinionated pick — grounded in what
             real people actually say about the place.
           </p>
-          <p className="mt-6 text-xs text-muted-foreground">
-            Free forever for the first 5 picks a month. No card, no account. Pick a tool below.
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Button asChild size="lg" className="w-full text-base sm:w-auto" data-testid="cta-hero-order">
+              <Link href="/order">
+                <GhostMark className="h-5 w-5" />
+                Tell me what to order
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+            <Button asChild size="lg" variant="outline" className="w-full text-base sm:w-auto" data-testid="cta-hero-table">
+              <Link href="/table">
+                <Users className="h-4 w-4" />
+                Order for a group
+              </Link>
+            </Button>
+          </div>
+          <p className="mt-4 text-xs text-muted-foreground">
+            Free for the first 5 picks a month. No card, no account.
           </p>
         </div>
 
         {/* Sample pick card */}
         <div className="mx-auto max-w-2xl px-4 pb-16">
+          <p className="mb-3 text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+            Sample pick · this is what one looks like
+          </p>
           <Card className="overflow-hidden border-primary/30 shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.35)]">
             <CardContent className="p-6 md:p-8">
               <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -118,41 +120,29 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Stats strip */}
-      {stats ? (
-        <section
-          className="border-y border-border/60 bg-background py-8"
-          data-testid="landing-stats-strip"
-        >
-          <div className="mx-auto max-w-3xl px-4">
-            {statsAreEmpty(stats) ? (
-              <div className="text-center">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
-                  Launching
-                </p>
-                <p className="mt-1 font-serif text-2xl font-semibold text-foreground md:text-3xl">
-                  {LAUNCH_DATE}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Be the first pick on the meter.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-3 gap-3">
-                <StatCell label="picks made" value={stats.picksMade} />
-                <StatCell
-                  label="restaurants decoded"
-                  value={stats.restaurantsDecoded}
-                />
-                <StatCell
-                  label="tasting notes generated"
-                  value={stats.tastingNotesGenerated}
-                />
-              </div>
-            )}
-          </div>
-        </section>
-      ) : null}
+      {/* Trust strip — qualitative, no vanity counts */}
+      <section
+        className="border-y border-border/60 bg-background py-8"
+        data-testid="landing-stats-strip"
+      >
+        <div className="mx-auto grid max-w-3xl grid-cols-1 gap-4 px-4 text-center sm:grid-cols-3">
+          <TrustCell
+            label="Built end-to-end"
+            value="In 24 hours"
+            sub="for the Replit Buildathon"
+          />
+          <TrustCell
+            label="Four surfaces"
+            value="One brain"
+            sub="Order · Decode · Pair · Table"
+          />
+          <TrustCell
+            label="Grounded, never guessed"
+            value="Cited sources"
+            sub="Reddit · Yelp · local press"
+          />
+        </div>
+      </section>
 
       {/* Three pillars / toolkit */}
       <section className="py-16">
@@ -306,37 +296,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section className="py-16">
-        <div className="mx-auto max-w-3xl px-4">
-          <div className="text-center">
-            <Quote className="mx-auto h-8 w-8 text-primary/60" />
-            <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight md:text-4xl">
-              Notes from the build.
-            </h2>
-            <p className="mt-3 text-sm text-muted-foreground">
-              Day one, not year three. These are honest, self-attributed
-              quotes from the founder while building and dogfooding GhostMenu —
-              not fabricated user reviews.
-            </p>
-          </div>
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
-            <Testimonial
-              quote="The first time the result card landed in under three seconds, I closed the laptop and walked outside. It just felt obvious."
-              attribution="— the founder, day 1, after the first end-to-end pick"
-            />
-            <Testimonial
-              quote="It picked the dish my dad's been ordering at our family spot for ten years. I never would've found it from the menu alone."
-              attribution="— the founder, dogfooding on Pizzeria Bianco's menu"
-            />
-            <Testimonial
-              quote="Table mode took longer to design than to build. The agent shipped six-diner orchestration in one session."
-              attribution="— the founder, day 1, on the Table-mode prototype"
-            />
-          </div>
-        </div>
-      </section>
-
       {/* Pricing teaser */}
       <section className="border-t border-border/60 bg-gradient-to-b from-primary/5 to-background py-16">
         <div className="mx-auto max-w-3xl px-4 text-center">
@@ -389,18 +348,24 @@ export default function Landing() {
   );
 }
 
-function StatCell({ label, value }: { label: string; value: number }) {
+function TrustCell({
+  label,
+  value,
+  sub,
+}: {
+  label: string;
+  value: string;
+  sub: string;
+}) {
   return (
     <div className="text-center">
-      <p
-        className="font-serif text-3xl font-semibold text-foreground md:text-4xl"
-        data-testid={`landing-stat-${label.replace(/\s+/g, "-")}`}
-      >
-        {value.toLocaleString()}
-      </p>
-      <p className="mt-1 text-[11px] uppercase tracking-wider text-muted-foreground">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
         {label}
       </p>
+      <p className="mt-1 font-serif text-2xl font-semibold text-foreground md:text-3xl">
+        {value}
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">{sub}</p>
     </div>
   );
 }
@@ -446,24 +411,6 @@ function PillarCard({
         {cta} <ArrowRight className="h-3.5 w-3.5" />
       </p>
     </Link>
-  );
-}
-
-function Testimonial({
-  quote,
-  attribution,
-}: {
-  quote: string;
-  attribution: string;
-}) {
-  return (
-    <div className="flex h-full flex-col rounded-2xl border border-border bg-card p-6">
-      <Quote className="h-5 w-5 text-primary/50" />
-      <blockquote className="mt-3 flex-1 font-serif text-lg italic leading-snug text-foreground">
-        {quote}
-      </blockquote>
-      <p className="mt-4 text-xs text-muted-foreground">{attribution}</p>
-    </div>
   );
 }
 
