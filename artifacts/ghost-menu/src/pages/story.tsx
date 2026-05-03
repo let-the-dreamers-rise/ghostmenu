@@ -95,36 +95,79 @@ const TIMELINE = [
   },
 ];
 
+const BEFORE_AFTER = [
+  {
+    title: "The product",
+    before:
+      '"Build a thing that picks one dish off any menu — like a friend who knows the spot." One sentence in the prompt box. No design system, no schema, no routes.',
+    after:
+      "Four surfaces (Order · Decode · Pair · Table), a result page with photoreal plates and cited local intel, share-ready OG images, history + favorites scoped per visitor. End-to-end.",
+  },
+  {
+    title: "The data",
+    before:
+      "No database. No schema. No notion of what a 'pick' even was — just a vague idea of returning a dish name from a menu.",
+    after:
+      "Drizzle + Postgres with menus, picks, favorites, history. JSONB for tasting notes and cited sources. Cookie-scoped per visitor. Real migrations, real queries.",
+  },
+  {
+    title: "The intelligence",
+    before:
+      'A blank LLM call that would happily hallucinate "truffle risotto" on a pizza menu and call it a confident pick.',
+    after:
+      "Live web search → cited local sources → strict menu-match validator. The model is forbidden from picking a dish not on the menu text. Guardrails in the prompt AND the parser.",
+  },
+  {
+    title: "The surface area",
+    before:
+      "Zero. No landing, no nav, no brand. Tailwind defaults. Lorem ipsum if anything.",
+    after:
+      "Cream + tomato palette, serif display type, three-pillar landing, /story with founder note + timeline + agent receipts + video script + X thread, /pricing with three tiers.",
+  },
+];
+
 const RECEIPTS = [
   {
     icon: Code2,
     title: "Contract-first API",
     body: "OpenAPI spec drives codegen for both the React client (TanStack Query hooks) and Zod request validators. The agent kept both ends type-safe across every refactor.",
+    prompt:
+      "Set up a contract-first OpenAPI workflow. Spec lives in a shared lib, codegen produces TanStack Query hooks for the client and Zod schemas the server uses to validate. Make it impossible for the client and server to drift.",
   },
   {
     icon: Database,
     title: "Real database, real schema",
     body: "Drizzle migrations, JSONB for tasting notes and local sources, per-visitor cookie scoping for favorites and history. Not a localStorage demo.",
+    prompt:
+      "Use Drizzle + Postgres. Schema for menus, picks, favorites. JSONB columns for tasting notes and cited local sources. Scope every read/write by an httpOnly visitor cookie — no accounts, but each visitor only ever sees their own picks.",
   },
   {
     icon: Search,
     title: "Grounded, not guessed",
     body: "Live web search → cited local sources → strict menu-match validator. The agent built the guardrails into the prompt and into the parser.",
+    prompt:
+      "The model is FORBIDDEN from picking a dish that isn't on the menu text verbatim. Put the guardrail in the system prompt AND in the response parser. If the model returns something not on the menu, refuse and surface a 422.",
   },
   {
     icon: Camera,
     title: "Vision + image generation",
     body: "GPT-4o vision for menu OCR, image gen for the photoreal plate. Both gracefully degrade so the core pick always ships.",
+    prompt:
+      "Wire GPT-4o vision into the snap-the-menu flow. After the pick lands, generate a photoreal plate of the recommended dish. Both must degrade gracefully — the core text recommendation always ships, even if vision or image gen fails.",
   },
   {
     icon: Users,
     title: "Multi-diner orchestration",
     body: "Table mode reasons across N diners with constraints, then plans a coordinated order. Built in one agent session.",
+    prompt:
+      "Build Table mode. Up to 6 diners, each with their own mood + dietary constraints. The model should plan a coordinated order — individual dishes plus one shared plate that ties the table together. One pass, one structured response.",
   },
   {
     icon: Share2,
     title: "Server-rendered share cards",
     body: "Per-pick OG images so a share to a friend looks like a magazine cover, not a generic link preview.",
+    prompt:
+      "Add server-rendered OG share images at /api/share/:id. Use @resvg/resvg-js. Crawlers (Twitter, iMessage, Slack) get a magazine-cover preview with the dish name and tagline. Browsers get the React app.",
   },
 ];
 
@@ -277,6 +320,49 @@ export default function Story() {
         </ol>
       </section>
 
+      {/* Before & After */}
+      <section className="mt-14" data-testid="story-before-after">
+        <p className="text-xs uppercase tracking-[0.2em] text-primary">
+          Before &amp; after — 24 hours
+        </p>
+        <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight md:text-4xl">
+          From a blank Replit to a real product.
+        </h2>
+        <p className="mt-3 max-w-2xl text-muted-foreground">
+          Hour 0 was one sentence in the agent prompt box. Hour 24 was four
+          shippable surfaces, a real database, vision OCR, photoreal plates,
+          and a marketing site. Same codebase, same day, one collaborator.
+        </p>
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          {BEFORE_AFTER.map((row) => (
+            <div
+              key={row.title}
+              className="rounded-2xl border border-border bg-card p-5"
+            >
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                {row.title}
+              </p>
+              <div className="mt-4 rounded-xl border border-dashed border-border bg-background p-4">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                  Hour 0
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-foreground">
+                  {row.before}
+                </p>
+              </div>
+              <div className="mt-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
+                  Hour 24
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-foreground">
+                  {row.after}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Agent receipts */}
       <section className="mt-14">
         <p className="text-xs uppercase tracking-[0.2em] text-primary">
@@ -286,8 +372,9 @@ export default function Story() {
           Receipts, not vibes.
         </h2>
         <p className="mt-3 max-w-2xl text-muted-foreground">
-          Each of these is real production code in this repo, written
-          collaboratively with Replit Agent — not prototype scaffolding.
+          Each card pairs a shipped capability with the real prompt that drove
+          it. Production code in this repo, written collaboratively with
+          Replit Agent — not prototype scaffolding.
         </p>
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           {RECEIPTS.map((r) => (
@@ -304,6 +391,14 @@ export default function Story() {
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                 {r.body}
               </p>
+              <div className="mt-4 rounded-xl border border-dashed border-border bg-card/60 p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
+                  Prompt to the agent
+                </p>
+                <p className="mt-1.5 font-mono text-[12px] leading-relaxed text-foreground">
+                  {r.prompt}
+                </p>
+              </div>
             </div>
           ))}
         </div>
