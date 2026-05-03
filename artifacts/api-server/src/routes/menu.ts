@@ -28,10 +28,9 @@ import { isValidImageDataUrl, ocrMenuImage } from "../lib/ocr";
 import { generateTableOrder, type TableDiner } from "../lib/table";
 import { decodeDish } from "../lib/decode";
 import { generatePairings } from "../lib/pair";
+import { HttpError } from "../lib/http-error";
 
 const router: IRouter = Router();
-
-import { HttpError } from "../lib/http-error";
 
 function shapeRecommendation(row: typeof recommendationsTable.$inferSelect) {
   return {
