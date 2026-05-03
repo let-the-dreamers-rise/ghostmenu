@@ -374,7 +374,12 @@ router.get(
     const [row] = await db
       .select()
       .from(recommendationsTable)
-      .where(eq(recommendationsTable.id, id));
+      .where(
+        and(
+          eq(recommendationsTable.id, id),
+          eq(recommendationsTable.ownerId, req.ownerId),
+        ),
+      );
 
     if (!row) {
       throw new HttpError(404, "Recommendation not found", "not_found");
