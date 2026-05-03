@@ -63,23 +63,8 @@ export default function Landing() {
             tell us your mood, and get one opinionated pick — grounded in what
             real people actually say about the place.
           </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button asChild size="lg" className="w-full text-base sm:w-auto" data-testid="cta-hero-order">
-              <Link href="/order">
-                <GhostMark className="h-5 w-5" />
-                Tell me what to order
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="w-full text-base sm:w-auto" data-testid="cta-hero-table">
-              <Link href="/table">
-                <Users className="h-4 w-4" />
-                Order for a group
-              </Link>
-            </Button>
-          </div>
-          <p className="mt-4 text-xs text-muted-foreground">
-            Free forever for the first 5 picks a month. No card, no account.
+          <p className="mt-6 text-xs text-muted-foreground">
+            Free forever for the first 5 picks a month. No card, no account. Pick a tool below.
           </p>
         </div>
 
