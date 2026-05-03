@@ -207,7 +207,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/DecodedDish"
         "400":
-          description: Bad request
+          description: Bad request (invalid input — e.g. dish too short or too long)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Low confidence — the model could not honestly decode this dish
           content:
             application/json:
               schema:
@@ -233,7 +239,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/DishPairings"
         "400":
-          description: Bad request
+          description: Bad request (invalid input — e.g. dish too short or too long)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Low confidence — the model could not honestly pair this dish
           content:
             application/json:
               schema:
