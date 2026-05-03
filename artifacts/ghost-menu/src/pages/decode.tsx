@@ -6,8 +6,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ArrowLeft, BookOpen, Loader2, Sparkles, Volume2 } from "lucide-react";
+import {
+  ArrowLeft,
+  BookOpen,
+  Check,
+  Loader2,
+  Share2,
+  Sparkles,
+  Volume2,
+} from "lucide-react";
 import { GhostMark } from "@/components/ghost-mark";
+import { shareOrCopy } from "@/lib/share";
 
 const EXAMPLES = [
   { dish: "uni crudo", cuisine: "Italian-Japanese coastal" },
@@ -42,6 +51,7 @@ export default function Decode() {
   const [cuisine, setCuisine] = useState("");
   const [result, setResult] = useState<DecodedDish | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const decode = useDecodeDish({
     mutation: {
@@ -242,6 +252,29 @@ export default function Decode() {
             </div>
 
             <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                data-testid="decode-share"
+                onClick={async () => {
+                  const out = await shareOrCopy({
+                    title: `GhostMenu decoded: ${result.dish}`,
+                    text: `${result.dish} — ${result.plainEnglish}`,
+                  });
+                  if (out !== "failed") {
+                    setCopied(true);
+                    window.setTimeout(() => setCopied(false), 1800);
+                  }
+                }}
+              >
+                {copied ? (
+                  <Check className="h-4 w-4" />
+                ) : (
+                  <Share2 className="h-4 w-4" />
+                )}
+                {copied ? "Copied" : "Share"}
+              </Button>
               <Button asChild variant="outline" className="flex-1">
                 <Link href={`/pair?dish=${encodeURIComponent(result.dish)}`}>
                   Pair this with a drink

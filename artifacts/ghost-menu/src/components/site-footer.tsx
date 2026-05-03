@@ -42,7 +42,9 @@ export function SiteFooter() {
           data-testid="footer-built-with-replit"
         >
           <Sparkles className="h-3 w-3 text-primary" />
-          Built with Replit Agent
+          Built with Replit Agent in 24 hours
+          <span className="text-muted-foreground">·</span>
+          <span className="text-primary">See the story</span>
         </Link>
       </div>
     </footer>

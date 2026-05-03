@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useSearch } from "wouter";
-import { usePairDish, type DishPairings } from "@workspace/api-client-react";
+import {
+  useGetMenuFavorites,
+  useGetMenuHistory,
+  usePairDish,
+  type DishPairings,
+} from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,13 +13,17 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   ArrowLeft,
+  Bookmark,
+  Check,
   Coffee,
   GlassWater,
   Loader2,
+  Share2,
   Sparkles,
   Wine,
 } from "lucide-react";
 import { GhostMark } from "@/components/ghost-mark";
+import { shareOrCopy } from "@/lib/share";
 
 const EXAMPLES = [
   "Spicy Sichuan dan dan noodles",
@@ -38,6 +47,29 @@ export default function Pair() {
   const [notes, setNotes] = useState("");
   const [result, setResult] = useState<DishPairings | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const favorites = useGetMenuFavorites();
+  const history = useGetMenuHistory();
+  const savedPicks = (() => {
+    const fav = favorites.data ?? [];
+    const hist = history.data ?? [];
+    const seen = new Set<string>();
+    const merged: { id: string; dishName: string; restaurantName?: string }[] =
+      [];
+    for (const p of [...fav, ...hist]) {
+      const key = p.dishName.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push({
+        id: p.id,
+        dishName: p.dishName,
+        ...(p.restaurantName ? { restaurantName: p.restaurantName } : {}),
+      });
+      if (merged.length >= 6) break;
+    }
+    return merged;
+  })();
 
   useEffect(() => {
     const params = new URLSearchParams(search);
@@ -149,6 +181,34 @@ export default function Pair() {
             </Button>
           </form>
 
+          {savedPicks.length > 0 ? (
+            <div className="mt-5 border-t border-border pt-4">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                <Bookmark className="h-3 w-3" />
+                Or pick one you've saved
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {savedPicks.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    data-testid={`pair-saved-${p.id}`}
+                    onClick={() => {
+                      setDish(p.dishName);
+                      setNotes(p.restaurantName ? `at ${p.restaurantName}` : "");
+                      setResult(null);
+                      setErrMsg(null);
+                    }}
+                    disabled={pair.isPending}
+                    className="rounded-full border border-primary/40 bg-primary/5 px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-primary/10 disabled:opacity-50"
+                  >
+                    {p.dishName}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           <div className="mt-5 border-t border-border pt-4">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               Or try one
@@ -208,12 +268,43 @@ export default function Pair() {
             note={result.nonAlcoholic.note}
             testId="pair-nonalcoholic"
           />
-          <Button asChild className="mt-4 w-full" size="lg">
-            <Link href="/order">
-              <GhostMark className="h-4 w-4" />
-              Get a full menu pick
-            </Link>
-          </Button>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="flex-1"
+              data-testid="pair-share"
+              onClick={async () => {
+                const out = await shareOrCopy({
+                  title: `GhostMenu pairings: ${result.dish}`,
+                  text: [
+                    `Pairings for ${result.dish}:`,
+                    `Wine — ${result.wine.name}: ${result.wine.note}`,
+                    `Cocktail — ${result.cocktail.name}: ${result.cocktail.note}`,
+                    `Zero-proof — ${result.nonAlcoholic.name}: ${result.nonAlcoholic.note}`,
+                  ].join("\n"),
+                });
+                if (out !== "failed") {
+                  setCopied(true);
+                  window.setTimeout(() => setCopied(false), 1800);
+                }
+              }}
+            >
+              {copied ? (
+                <Check className="h-4 w-4" />
+              ) : (
+                <Share2 className="h-4 w-4" />
+              )}
+              {copied ? "Copied" : "Share these pairings"}
+            </Button>
+            <Button asChild size="lg" className="flex-1">
+              <Link href="/order">
+                <GhostMark className="h-4 w-4" />
+                Get a full menu pick
+              </Link>
+            </Button>
+          </div>
         </div>
       ) : null}
     </div>

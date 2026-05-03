@@ -2,7 +2,20 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { GhostMark } from "@/components/ghost-mark";
-import { useGetMenuStats } from "@workspace/api-client-react";
+import {
+  useGetMenuStats,
+  type MenuStats,
+} from "@workspace/api-client-react";
+
+const LAUNCH_DATE = "May 3, 2026";
+
+function statsAreEmpty(s: MenuStats): boolean {
+  return (
+    s.picksMade === 0 &&
+    s.restaurantsDecoded === 0 &&
+    s.tastingNotesGenerated === 0
+  );
+}
 import {
   ArrowRight,
   BookOpen,
@@ -121,21 +134,37 @@ export default function Landing() {
       </section>
 
       {/* Stats strip */}
-      {stats &&
-      (stats.picksMade > 0 ||
-        stats.restaurantsDecoded > 0 ||
-        stats.tastingNotesGenerated > 0) ? (
-        <section className="border-y border-border/60 bg-background py-8">
-          <div className="mx-auto grid max-w-3xl grid-cols-3 gap-3 px-4">
-            <StatCell label="picks made" value={stats.picksMade} />
-            <StatCell
-              label="restaurants decoded"
-              value={stats.restaurantsDecoded}
-            />
-            <StatCell
-              label="tasting notes generated"
-              value={stats.tastingNotesGenerated}
-            />
+      {stats ? (
+        <section
+          className="border-y border-border/60 bg-background py-8"
+          data-testid="landing-stats-strip"
+        >
+          <div className="mx-auto max-w-3xl px-4">
+            {statsAreEmpty(stats) ? (
+              <div className="text-center">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+                  Launching
+                </p>
+                <p className="mt-1 font-serif text-2xl font-semibold text-foreground md:text-3xl">
+                  {LAUNCH_DATE}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Be the first pick on the meter.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 gap-3">
+                <StatCell label="picks made" value={stats.picksMade} />
+                <StatCell
+                  label="restaurants decoded"
+                  value={stats.restaurantsDecoded}
+                />
+                <StatCell
+                  label="tasting notes generated"
+                  value={stats.tastingNotesGenerated}
+                />
+              </div>
+            )}
           </div>
         </section>
       ) : null}

@@ -1,17 +1,21 @@
+import { useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { useGetMenuStats } from "@workspace/api-client-react";
+import {
+  useGetMenuStats,
+  type MenuStats,
+} from "@workspace/api-client-react";
 import { GhostMark } from "@/components/ghost-mark";
 import {
   ArrowRight,
   BookOpen,
   Camera,
-  CheckCircle2,
+  Check,
   Clock,
   Code2,
+  Copy,
   Database,
-  Image as ImageIcon,
   MessageSquareQuote,
   Search,
   Share2,
@@ -20,41 +24,88 @@ import {
   Wine,
 } from "lucide-react";
 
+const LAUNCH_DATE = "May 3, 2026";
+
+function statsAreEmpty(s: MenuStats): boolean {
+  return (
+    s.picksMade === 0 &&
+    s.restaurantsDecoded === 0 &&
+    s.tastingNotesGenerated === 0
+  );
+}
+
+function CopyButton({
+  value,
+  label,
+  testId,
+}: {
+  value: string;
+  label: string;
+  testId: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      data-testid={testId}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(value);
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1800);
+        } catch {
+          /* noop */
+        }
+      }}
+    >
+      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+      {copied ? "Copied" : `Copy ${label}`}
+    </Button>
+  );
+}
+
 const TIMELINE = [
   {
-    hour: "Hour 0",
-    title: "The kernel",
-    body: 'One prompt to Replit Agent: "build a thing that picks one dish off any menu — like a friend who knows the spot." Cream + tomato moodboard, mobile-first.',
+    hour: "Phase 1",
+    title: "Landing & schema",
+    body: 'One prompt to Replit Agent: "build a thing that picks one dish off any menu — like a friend who knows the spot." The agent scaffolded the cream/tomato landing, the contract-first OpenAPI spec, the Drizzle Postgres schema, and the first end-to-end pick — all before lunch.',
   },
   {
-    hour: "Hour 2",
-    title: "First pick shipped",
-    body: "Express + Drizzle + Postgres scaffolded by the agent. OpenAI structured output produces a single dish, tagline, insider tip, and backup. End-to-end in two hours.",
+    hour: "Phase 2",
+    title: "OCR & vision",
+    body: "GPT-4o vision wired into a snap-the-menu flow, plus a photoreal AI-rendered plate for every pick so first-timers know what's coming. Both behind graceful fallbacks so the core recommendation always ships even if a model flakes.",
   },
   {
-    hour: "Hour 5",
-    title: "Grounded in real intel",
-    body: "Added live web search across Reddit, Yelp, and local food press. The model is forbidden from picking a dish without a verbatim menu match — no hallucinated risottos.",
-  },
-  {
-    hour: "Hour 9",
-    title: "See the plate",
-    body: "Vision OCR for snapping menus, plus a photoreal AI plate so first-timers know what's coming. Both behind feature flags so nothing breaks if a model flakes.",
-  },
-  {
-    hour: "Hour 14",
+    hour: "Phase 3",
     title: "Table mode",
-    body: "Multi-diner orchestration: each person's mood and dietary constraints, one coordinated order with a shared plate. Solves the six-people-one-waiter problem.",
+    body: "Multi-diner orchestration: each person's mood and dietary constraints, one coordinated order with a shared plate that ties the table together — built and shipped in a single agent session.",
   },
   {
-    hour: "Hour 19",
-    title: "The toolkit",
-    body: "Decode (what is this dish?) and Pair (what goes with it?) — two single-purpose tools that share the same brain as the main pick engine.",
+    hour: "Phase 4",
+    title: "Refinements & sample menus",
+    body: "One-tap refinement chips (lighter, cheaper, different protein, more adventurous, vegetarian only…), plus pre-loaded sample menus from real restaurants so anyone can try the product without typing.",
   },
   {
-    hour: "Hour 24",
-    title: "Ship",
-    body: "Refinement chips, favorites saved per-visitor, share dialog for the server, branded preview cards, marketing site, three-tier pricing. End-to-end product, day one.",
+    hour: "Phase 5",
+    title: "Favorites",
+    body: "Save the picks worth remembering, with a History view that surfaces them at the top. Optimistic UI updates and per-pick toggle so saving a dish is instant.",
+  },
+  {
+    hour: "Phase 6",
+    title: "Per-visitor scoping",
+    body: "Cookie-scoped owner IDs across history and favorites — your picks belong to you, not to the next person on the same browser. Graceful for shared devices, no signup required.",
+  },
+  {
+    hour: "Phase 7",
+    title: "Share images",
+    body: "Server-rendered, branded OG share cards for every pick. When you send a friend a link, it opens like a magazine cover — not a generic preview.",
+  },
+  {
+    hour: "Phase 8",
+    title: "Decode + Pair",
+    body: "Two more single-purpose tools — Decode (what is this dish, really?) and Pair (wine, cocktail, zero-proof) — both sharing the same brain as the main pick engine. Plus the marketing surface area: stats, story, three-pillar landing.",
   },
 ];
 
@@ -94,48 +145,91 @@ const RECEIPTS = [
 const VIDEO_SCRIPT = [
   {
     t: "0:00",
-    line: "Open camera on a foreign menu. Tap shutter.",
+    line: "Cold open. Phone POV: an unfamiliar menu in a candle-lit restaurant. Voiceover: \"You know that feeling.\"",
   },
   {
-    t: "0:08",
-    line: "OCR pulls the dishes. Tap a mood. Add the restaurant name.",
+    t: "0:05",
+    line: 'Quick cut to GhostMenu hero: "Stop reading the menu. Just order." Tap "Tell me what to order".',
   },
   {
-    t: "0:14",
-    line: 'One pick appears: dish, tagline, "what you\'ll taste", insider tip.',
+    t: "0:12",
+    line: "Open the camera. Snap the menu. OCR pulls the dishes in real time. Highlight the restaurant detection.",
   },
   {
-    t: "0:22",
-    line: "Tap a real Reddit source. Tap Pair → wine, cocktail, zero-proof.",
+    t: "0:20",
+    line: 'Tap a mood ("adventurous"). Drop the restaurant name. Tap the primary CTA.',
   },
   {
-    t: "0:30",
-    line: 'Switch to Table mode. Add three diners with moods. Tap "Order for the table".',
+    t: "0:26",
+    line: 'Result card lands: ONE dish ("the Wiseguy"), tagline, taste chips, AI-rendered plate of the dish, insider tip.',
   },
   {
-    t: "0:38",
-    line: "Three coordinated dishes plus a shared plate. Hand the phone to the server.",
+    t: "0:35",
+    line: 'Tap a real Reddit source — "r/Phoenix says this is THE one." Cite count visible.',
   },
   {
-    t: "0:45",
-    line: 'Card: "Built end-to-end with Replit Agent. 24 hours. One prompt to ship."',
+    t: "0:42",
+    line: 'Tap "Show this to your server" — full-screen card with the dish name in big serif. Hand the phone to the server (mime).',
+  },
+  {
+    t: "0:50",
+    line: "Quick cut to Decode: paste \"uni crudo with finger lime\" → plain English, pronunciation, how to order it without flinching.",
+  },
+  {
+    t: "0:58",
+    line: "Quick cut to Pair: type a dish → wine, cocktail, zero-proof, each with one-line reason.",
+  },
+  {
+    t: "1:05",
+    line: 'Quick cut to Table mode: three diners with moods, "Order for the table", three coordinated dishes plus a shared plate.',
+  },
+  {
+    t: "1:14",
+    line: 'Closing card on the cream/tomato palette: "GhostMenu — one menu, one mood, one confident answer."',
+  },
+  {
+    t: "1:20",
+    line: 'Final card: "Built end-to-end in 24 hours with Replit Agent." Logo. End frame.',
   },
 ];
 
-const SOCIAL = [
-  {
-    channel: "X / Twitter",
-    body: "I built a friend-in-your-pocket who tells you what to order at any restaurant — grounded in real Reddit + Yelp local intel. End-to-end in a day with @Replit Agent. Try it on your next menu →",
-  },
-  {
-    channel: "LinkedIn",
-    body: "Most AI restaurant tools hallucinate dishes that aren't on the menu. GhostMenu refuses to. It pulls live local intel, validates against the actual menu, and gives you ONE confident pick — no top-5 list, no hedging. Built end-to-end in 24 hours with Replit Agent.",
-  },
-  {
-    channel: "Hacker News",
-    body: "Show HN: GhostMenu — One opinionated dish pick from any menu, grounded in cited Reddit/Yelp/local-press mentions. Vision OCR, photoreal AI plate, multi-diner table mode. Built in a day with Replit Agent — happy to talk about the agent + the prompt guardrails that block hallucinated dishes.",
-  },
+const X_THREAD = [
+  "1/ I built GhostMenu in 24 hours. It tells you what to order at any restaurant — grounded in real local intel, not vibes. One menu in. One confident dish out. No top-5 list. No hedging.",
+  "2/ The problem: most \"ask the AI\" restaurant tools hallucinate dishes that aren't on the menu. GhostMenu is forbidden from picking anything that doesn't match the menu text verbatim. The guardrails are in both the prompt and the parser.",
+  "3/ Snap the menu (vision OCR), pick a mood, drop the restaurant name. Live web search pulls real Reddit threads, Yelp reviews, local food writers. Every recommendation is cited. Refuse to guess if there's nothing real.",
+  "4/ Every pick comes with a photoreal AI-rendered plate so first-timers know what's coming. No more \"oh, that's what risotto looks like.\" Generated on the fly. Gracefully degrades if the image model flakes.",
+  "5/ Table mode: add 6 diners with moods + dietary constraints, get a coordinated order with a shared plate that ties the whole table together. Built in one agent session. Solves the six-people-one-waiter problem.",
+  "6/ Two bonus tools: Decode (\"what is this dish, actually?\" — plain English, pronunciation, how to order it without flinching) and Pair (wine, cocktail, zero-proof, each with one-line reason). Same brain, three doorways.",
+  "7/ The whole stack: Express + Drizzle + Postgres on the back, React + Vite + wouter on the front, OpenAPI contract-first with codegen for hooks and Zod, Replit Agent driving the whole thing. End-to-end. In a day.",
+  "8/ Try it on the next menu in front of you → ghostmenu.app · Built with @Replit Agent. The story of the 24-hour build, the agent receipts, and the demo video script are on /story.",
 ];
+
+const LINKEDIN_POST = `I shipped a real product in 24 hours with Replit Agent. It's called GhostMenu, and it tells you what to order at any restaurant.
+
+Here's the thing about AI restaurant tools: they hallucinate. They invent dishes. They give you a top-5 list with hedging on every line. They feel like a chatbot wearing a chef's hat.
+
+GhostMenu does the opposite. You snap or paste a menu, pick your mood, drop the restaurant name, and you get ONE dish. With a tagline. With a photoreal AI-rendered plate. With cited quotes from real Reddit threads and Yelp reviews. With an insider tip. With a backup. Like a friend who's been there ten times and just tells you, with a little wink, exactly what to get.
+
+A few things I'm proud of:
+
+→ The model is FORBIDDEN from picking a dish that isn't on the menu. The guardrail is in the system prompt AND in the parser. No hallucinated risottos.
+
+→ Vision OCR for snapping menus. Photoreal AI plates. Both gracefully degrade so the core recommendation always ships.
+
+→ Table mode: add 6 diners with moods and dietary constraints, get a coordinated order with a shared plate. Built in a single agent session.
+
+→ Two bonus tools — Decode (what is this dish, really?) and Pair (wine, cocktail, zero-proof) — sharing the same brain as the main pick engine.
+
+→ Per-visitor cookie-scoped favorites and history. No accounts. Free for the first 5 picks.
+
+The whole stack: Express + Drizzle + Postgres + OpenAI on the back, React + Vite + wouter on the front, contract-first OpenAPI with codegen so the client and server can never drift. Replit Agent drove the entire build. I had one collaborator, no team, no overnight builds.
+
+If you've ever stared at a menu while the waiter hovered, this is for you.
+
+Try it: ghostmenu.app
+The 24-hour build story: ghostmenu.app/story
+
+#BuildInPublic #ReplitAgent #AI`;
 
 export default function Story() {
   const { data: stats } = useGetMenuStats();
@@ -182,17 +276,31 @@ export default function Story() {
 
       {/* Stats strip */}
       {stats ? (
-        <div className="mt-10 grid grid-cols-3 gap-3 rounded-2xl border border-border bg-card/40 p-5">
-          <Stat label="picks made" value={stats.picksMade} />
-          <Stat
-            label="restaurants decoded"
-            value={stats.restaurantsDecoded}
-          />
-          <Stat
-            label="tasting notes generated"
-            value={stats.tastingNotesGenerated}
-          />
-        </div>
+        statsAreEmpty(stats) ? (
+          <div className="mt-10 rounded-2xl border border-primary/30 bg-card/60 p-5 text-center">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+              Launch day
+            </p>
+            <p className="mt-1 font-serif text-2xl font-semibold text-foreground">
+              {LAUNCH_DATE}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              The picks meter starts the moment the first diner taps order.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-10 grid grid-cols-3 gap-3 rounded-2xl border border-border bg-card/40 p-5">
+            <Stat label="picks made" value={stats.picksMade} />
+            <Stat
+              label="restaurants decoded"
+              value={stats.restaurantsDecoded}
+            />
+            <Stat
+              label="tasting notes generated"
+              value={stats.tastingNotesGenerated}
+            />
+          </div>
+        )
       ) : null}
 
       {/* 24-hour timeline */}
@@ -301,8 +409,12 @@ export default function Story() {
           Demo video script
         </p>
         <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight md:text-4xl">
-          45 seconds, end-to-end.
+          80 seconds, end-to-end.
         </h2>
+        <p className="mt-3 max-w-2xl text-muted-foreground">
+          Shot-by-shot direction. Hand this to anyone with a phone and ten
+          minutes — they can record the demo without further input.
+        </p>
         <Card className="mt-6">
           <CardContent className="p-5 md:p-6">
             <ol className="space-y-3">
@@ -330,23 +442,57 @@ export default function Story() {
         <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight md:text-4xl">
           Ready to copy, paste, post.
         </h2>
-        <div className="mt-6 space-y-3">
-          {SOCIAL.map((s) => (
-            <Card key={s.channel}>
-              <CardContent className="p-5">
-                <div className="flex items-center gap-2">
-                  <MessageSquareQuote className="h-4 w-4 text-primary" />
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                    {s.channel}
-                  </p>
-                </div>
-                <p className="mt-2 text-sm leading-relaxed text-foreground">
-                  {s.body}
+
+        {/* X thread */}
+        <Card className="mt-6" data-testid="story-x-thread">
+          <CardContent className="p-5 md:p-6">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <MessageSquareQuote className="h-4 w-4 text-primary" />
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                  X / Twitter — {X_THREAD.length}-tweet thread
                 </p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+              </div>
+              <CopyButton
+                value={X_THREAD.join("\n\n")}
+                label="thread"
+                testId="copy-x-thread"
+              />
+            </div>
+            <ol className="mt-4 space-y-3">
+              {X_THREAD.map((tweet, i) => (
+                <li
+                  key={i}
+                  className="rounded-xl border border-border bg-background p-4 text-sm leading-relaxed text-foreground"
+                >
+                  {tweet}
+                </li>
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
+
+        {/* LinkedIn long-form */}
+        <Card className="mt-3" data-testid="story-linkedin-post">
+          <CardContent className="p-5 md:p-6">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <MessageSquareQuote className="h-4 w-4 text-primary" />
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                  LinkedIn — long-form post
+                </p>
+              </div>
+              <CopyButton
+                value={LINKEDIN_POST}
+                label="post"
+                testId="copy-linkedin"
+              />
+            </div>
+            <pre className="mt-4 whitespace-pre-wrap rounded-xl border border-border bg-background p-4 font-sans text-sm leading-relaxed text-foreground">
+              {LINKEDIN_POST}
+            </pre>
+          </CardContent>
+        </Card>
       </section>
 
       {/* Final CTA */}

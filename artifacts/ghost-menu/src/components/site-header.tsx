@@ -13,6 +13,11 @@ const NAV = [
   { href: "/pair", label: "Pair", match: (p: string) => p.startsWith("/pair") },
   { href: "/table", label: "Table", match: (p: string) => p.startsWith("/table") },
   {
+    href: "/history",
+    label: "History",
+    match: (p: string) => p.startsWith("/history"),
+  },
+  {
     href: "/pricing",
     label: "Pricing",
     match: (p: string) => p.startsWith("/pricing"),
