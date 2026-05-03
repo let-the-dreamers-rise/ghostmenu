@@ -31,6 +31,7 @@ import { generateTableOrder, type TableDiner } from "../lib/table";
 import { decodeDish } from "../lib/decode";
 import { generatePairings } from "../lib/pair";
 import { HttpError } from "../lib/http-error";
+import { aiRateLimit } from "../middlewares/rate-limit";
 
 const router: IRouter = Router();
 
@@ -70,6 +71,7 @@ function wrap(handler: AsyncHandler) {
 
 router.post(
   "/menu/analyze",
+  aiRateLimit,
   wrap(async (req, res) => {
     const parsed = AnalyzeMenuBody.safeParse(req.body);
     if (!parsed.success) {
@@ -239,6 +241,7 @@ router.post(
 
 router.post(
   "/menu/ocr",
+  aiRateLimit,
   wrap(async (req, res) => {
     const parsed = OcrMenuBody.safeParse(req.body);
     if (!parsed.success) {
@@ -264,6 +267,7 @@ router.post(
 
 router.post(
   "/menu/table",
+  aiRateLimit,
   wrap(async (req, res) => {
     const parsed = AnalyzeTableBody.safeParse(req.body);
     if (!parsed.success) {
@@ -512,6 +516,7 @@ router.patch(
 
 router.post(
   "/menu/decode",
+  aiRateLimit,
   wrap(async (req, res) => {
     const parsed = DecodeDishBody.safeParse(req.body);
     if (!parsed.success) {
@@ -543,6 +548,7 @@ router.post(
 
 router.post(
   "/menu/pair",
+  aiRateLimit,
   wrap(async (req, res) => {
     const parsed = PairDishBody.safeParse(req.body);
     if (!parsed.success) {
