@@ -131,51 +131,59 @@ const RECEIPTS = [
 const VIDEO_SCRIPT = [
   {
     t: "0:00",
-    line: "Cold open. Phone POV: an unfamiliar menu in a candle-lit restaurant. Voiceover: \"You know that feeling.\"",
+    line: 'COLD OPEN — black frame, total silence. White serif text fades in: "How long have you been staring at this menu?" Hold 2 sec. [SFX: a single restaurant murmur swells in.]',
   },
   {
-    t: "0:05",
-    line: 'Quick cut to GhostMenu hero: "Stop reading the menu. Just order." Tap "Tell me what to order".',
+    t: "0:03",
+    line: 'CUT to phone POV, candle-lit table. Hand turns the menu. Eyes flick. The waiter\'s shoes appear in frame. [VO, dry]: "Yeah. That long."',
+  },
+  {
+    t: "0:07",
+    line: 'STUNT — phone slams onto the table. Camera shakes. Music drops in: lo-fi piano + bass kick. On-screen tag: "STOP READING THE MENU." [Beat.] "JUST ORDER."',
   },
   {
     t: "0:12",
-    line: "Open the camera. Snap the menu. OCR pulls the dishes in real time. Highlight the restaurant detection.",
+    line: 'CUT to GhostMenu hero on the same phone. Crisp tap → camera opens. Hover the menu. OCR overlay races across dishes — "Margherita · Wiseguy · Rosa · Sonny Boy" — like Terminator targeting acquisition.',
   },
   {
-    t: "0:20",
-    line: 'Tap a mood ("adventurous"). Drop the restaurant name. Tap the primary CTA.',
+    t: "0:19",
+    line: 'Snap. The shutter sound is a real Leica click (not iPhone). Restaurant auto-detected: "Pizzeria Bianco · Phoenix, AZ." On-screen pop: "Locals back this." [Music: piano holds.]',
   },
   {
-    t: "0:26",
-    line: 'Result card lands: ONE dish ("the Wiseguy"), tagline, taste chips, AI-rendered plate of the dish, insider tip.',
+    t: "0:24",
+    line: 'Mood selector pops. Thumb hovers over hungry, comfort, light, romantic — picks ADVENTUROUS. Big primary CTA throbs. Tap. [SFX: bassy whoosh.]',
   },
   {
-    t: "0:35",
-    line: 'Tap a real Reddit source — "r/Phoenix says this is THE one." Cite count visible.',
+    t: "0:30",
+    line: 'RESULT CARD lands with a soft thump. "Get the WISEGUY." AI-rendered plate fades up — wood-roasted onion, smoked mozz, fennel sausage, glistening. Three taste chips animate in. [VO]: "One dish. Not five. Not maybe. One."',
   },
   {
-    t: "0:42",
-    line: 'Tap "Show this to your server" — full-screen card with the dish name in big serif. Hand the phone to the server (mime).',
+    t: "0:38",
+    line: 'STUNT #2 — split screen. Left: a Reddit screenshot ("the Wiseguy is the move, full stop — r/Phoenix"). Right: the GhostMenu citation card with the same quote, source-linked. Hard cut between them. Tag: "GROUNDED, NEVER GUESSED."',
   },
   {
-    t: "0:50",
-    line: "Quick cut to Decode: paste \"uni crudo with finger lime\" → plain English, pronunciation, how to order it without flinching.",
+    t: "0:46",
+    line: 'Tap "Show this to your server." Phone goes full-bleed: dish name in 80pt serif, cream and tomato. Real waiter walks into frame. Phone hand-off. Waiter nods, smiles, leaves. [Music: single piano note.]',
   },
   {
-    t: "0:58",
-    line: "Quick cut to Pair: type a dish → wine, cocktail, zero-proof, each with one-line reason.",
+    t: "0:54",
+    line: 'WHIP-PAN to a different restaurant — sushi bar. Phone screen shows DECODE. Type "uni crudo with finger lime." Result in 2 seconds: pronunciation guide, taste in plain English, how to order without flinching. Diner mouths the word back: "ooh-nee."',
   },
   {
-    t: "1:05",
-    line: 'Quick cut to Table mode: three diners with moods, "Order for the table", three coordinated dishes plus a shared plate.',
+    t: "1:02",
+    line: 'WHIP-PAN to wine glasses on a counter. Phone screen shows PAIR. Type the dish. Three columns slide up: wine / cocktail / zero-proof, each with one-line reason. Bartender nods at the wine pick.',
   },
   {
-    t: "1:14",
-    line: 'Closing card on the cream/tomato palette: "GhostMenu — one menu, one mood, one confident answer."',
+    t: "1:10",
+    line: 'STUNT #3 — pull-back to a six-top dinner party. Six phones slide into frame in formation. Cut to TABLE mode: six diners, six moods, dietary chips. Tap "Order for the table." Six dishes + one shared plate animate into a single coordinated order card. [Music: kick drops back in.]',
   },
   {
     t: "1:20",
-    line: 'Final card: "Built end-to-end in 24 hours with Replit Agent." Logo. End frame.',
+    line: 'BUTTON. Cream card. Big serif: "One menu. One mood. One confident answer." Tomato underline draws across. [Music: resolves to a single major chord and holds.]',
+  },
+  {
+    t: "1:25",
+    line: 'KICKER — black frame. White type, line by line: "Built end-to-end. In 24 hours. With Replit Agent." Logo bug bottom-right. URL: ghostmenu.app. [SFX: one final piano note. Cut to black.]',
   },
 ];
 
