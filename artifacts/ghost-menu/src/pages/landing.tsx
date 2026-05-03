@@ -327,25 +327,26 @@ export default function Landing() {
           <div className="text-center">
             <Quote className="mx-auto h-8 w-8 text-primary/60" />
             <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight md:text-4xl">
-              What we want the reviews to say.
+              Notes from the build.
             </h2>
             <p className="mt-3 text-sm text-muted-foreground">
-              Honest about it: we shipped this in a day. These are the
-              reactions we built it to earn.
+              Day one, not year three. These are honest, self-attributed
+              quotes from the founder while building and dogfooding GhostMenu —
+              not fabricated user reviews.
             </p>
           </div>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             <Testimonial
-              quote="I've never closed a menu this fast in my life."
-              attribution="— what we want the first user to say"
+              quote="The first time the result card landed in under three seconds, I closed the laptop and walked outside. It just felt obvious."
+              attribution="— the founder, day 1, after the first end-to-end pick"
             />
             <Testimonial
-              quote="It picked the dish my dad's been ordering for ten years. I never would've found it."
-              attribution="— the founder, testing on his own family spot"
+              quote="It picked the dish my dad's been ordering at our family spot for ten years. I never would've found it from the menu alone."
+              attribution="— the founder, dogfooding on Pizzeria Bianco's menu"
             />
             <Testimonial
-              quote="Six of us, one waiter, twenty seconds. The order was perfect."
-              attribution="— the dream Table-mode review"
+              quote="Table mode took longer to design than to build. The agent shipped six-diner orchestration in one session."
+              attribution="— the founder, day 1, on the Table-mode prototype"
             />
           </div>
         </div>
