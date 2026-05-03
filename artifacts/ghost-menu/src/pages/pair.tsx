@@ -8,6 +8,7 @@ import {
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -131,13 +132,14 @@ export default function Pair() {
           <form onSubmit={onSubmit} className="space-y-4">
             <div>
               <Label htmlFor="pair-dish">The dish</Label>
-              <Input
+              <Textarea
                 id="pair-dish"
                 value={dish}
                 onChange={(e) => setDish(e.target.value)}
-                placeholder='e.g. "Wood-fired margherita pizza"'
+                placeholder='e.g. "Wood-fired margherita pizza with hot honey and basil"'
                 autoComplete="off"
                 maxLength={400}
+                rows={3}
                 className="mt-1.5"
                 data-testid="pair-input-dish"
               />
@@ -149,13 +151,14 @@ export default function Pair() {
                   (optional — heat level, dietary, occasion)
                 </span>
               </Label>
-              <Input
+              <Textarea
                 id="pair-notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="e.g. very spicy, no whiskey, lunch"
+                placeholder="e.g. very spicy, no whiskey, weekday lunch"
                 autoComplete="off"
                 maxLength={200}
+                rows={2}
                 className="mt-1.5"
                 data-testid="pair-input-notes"
               />

@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { useDecodeDish, type DecodedDish } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -115,13 +116,14 @@ export default function Decode() {
           <form onSubmit={onSubmit} className="space-y-4">
             <div>
               <Label htmlFor="decode-dish">The dish</Label>
-              <Input
+              <Textarea
                 id="decode-dish"
                 value={dish}
                 onChange={(e) => setDish(e.target.value)}
-                placeholder='e.g. "uni crudo with bottarga"'
+                placeholder='e.g. "uni crudo with bottarga, finger lime, sea salt"'
                 autoComplete="off"
                 maxLength={400}
+                rows={3}
                 className="mt-1.5"
                 data-testid="decode-input-dish"
               />
