@@ -1,5 +1,5 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db, recommendationsTable, type LocalSourceRecord } from "@workspace/db";
 import {
   AnalyzeMenuBody,
@@ -104,7 +104,12 @@ router.post(
       const [prevRow] = await db
         .select()
         .from(recommendationsTable)
-        .where(eq(recommendationsTable.id, body.refineFromId));
+        .where(
+          and(
+            eq(recommendationsTable.id, body.refineFromId),
+            eq(recommendationsTable.ownerId, req.ownerId),
+          ),
+        );
       if (!prevRow) {
         throw new HttpError(
           404,
@@ -201,6 +206,7 @@ router.post(
     const [row] = await db
       .insert(recommendationsTable)
       .values({
+        ownerId: req.ownerId,
         dishName: draft.dishName,
         tagline: draft.tagline,
         explanation: draft.explanation,
@@ -294,10 +300,11 @@ router.post(
 
 router.get(
   "/menu/history",
-  wrap(async (_req, res) => {
+  wrap(async (req, res) => {
     const rows = await db
       .select()
       .from(recommendationsTable)
+      .where(eq(recommendationsTable.ownerId, req.ownerId))
       .orderBy(desc(recommendationsTable.createdAt))
       .limit(10);
 
@@ -319,11 +326,16 @@ router.get(
 
 router.get(
   "/menu/favorites",
-  wrap(async (_req, res) => {
+  wrap(async (req, res) => {
     const rows = await db
       .select()
       .from(recommendationsTable)
-      .where(eq(recommendationsTable.favorited, true))
+      .where(
+        and(
+          eq(recommendationsTable.favorited, true),
+          eq(recommendationsTable.ownerId, req.ownerId),
+        ),
+      )
       .orderBy(desc(recommendationsTable.createdAt));
 
     const items = rows.map((r) => ({
@@ -404,7 +416,12 @@ router.patch(
     const [row] = await db
       .update(recommendationsTable)
       .set({ favorited: body.data.favorited })
-      .where(eq(recommendationsTable.id, id))
+      .where(
+        and(
+          eq(recommendationsTable.id, id),
+          eq(recommendationsTable.ownerId, req.ownerId),
+        ),
+      )
       .returning();
 
     if (!row) {

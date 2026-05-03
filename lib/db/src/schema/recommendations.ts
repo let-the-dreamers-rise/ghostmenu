@@ -16,6 +16,7 @@ export interface PairingRecord {
 
 export const recommendationsTable = pgTable("recommendations", {
   id: uuid("id").primaryKey().defaultRandom(),
+  ownerId: text("owner_id"),
   dishName: text("dish_name").notNull(),
   tagline: text("tagline").notNull(),
   explanation: text("explanation").notNull(),
