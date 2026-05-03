@@ -411,7 +411,7 @@ function StatCell({ label, value }: { label: string; value: number }) {
         className="font-serif text-3xl font-semibold text-foreground md:text-4xl"
         data-testid={`landing-stat-${label.replace(/\s+/g, "-")}`}
       >
-        {value > 0 ? value.toLocaleString() : "—"}
+        {value.toLocaleString()}
       </p>
       <p className="mt-1 text-[11px] uppercase tracking-wider text-muted-foreground">
         {label}
