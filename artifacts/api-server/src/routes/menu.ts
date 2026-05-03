@@ -24,6 +24,8 @@ import {
 import { fetchLocalIntel } from "../lib/local-intel";
 import { generateRecommendation, type Mood } from "../lib/recommend";
 import { generateDishImageDataUrl } from "../lib/dish-image";
+import { renderRecommendationOgPng } from "../lib/og-image";
+import { buildShareHtml } from "../lib/share-html";
 import { isValidImageDataUrl, ocrMenuImage } from "../lib/ocr";
 import { generateTableOrder, type TableDiner } from "../lib/table";
 import { decodeDish } from "../lib/decode";
@@ -379,6 +381,78 @@ router.get(
     }
 
     res.json(GetMenuRecommendationResponse.parse(shapeRecommendation(row)));
+  }),
+);
+
+router.get(
+  "/share/:id",
+  wrap(async (req, res) => {
+    const rawId = req.params.id;
+    const id = typeof rawId === "string" ? rawId : "";
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) {
+      throw new HttpError(404, "Recommendation not found", "not_found");
+    }
+    const [row] = await db
+      .select()
+      .from(recommendationsTable)
+      .where(eq(recommendationsTable.id, id));
+    if (!row) {
+      throw new HttpError(404, "Recommendation not found", "not_found");
+    }
+    const proto =
+      (req.get("x-forwarded-proto") || "").split(",")[0]?.trim() ||
+      (req.secure ? "https" : "http");
+    const host = req.get("x-forwarded-host") || req.get("host") || "localhost";
+    const origin = `${proto}://${host}`;
+    const html = buildShareHtml({
+      id: row.id,
+      dishName: row.dishName,
+      tagline: row.tagline,
+      restaurantName: row.restaurantName,
+      location: row.location,
+      origin,
+    });
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader(
+      "Cache-Control",
+      "public, max-age=300, s-maxage=300, stale-while-revalidate=3600",
+    );
+    res.status(200).send(html);
+  }),
+);
+
+router.get(
+  "/menu/recommendations/:id/og.png",
+  wrap(async (req, res) => {
+    const params = GetMenuRecommendationParams.safeParse(req.params);
+    if (!params.success || !/^[0-9a-f-]{36}$/i.test(params.data.id)) {
+      throw new HttpError(404, "Recommendation not found", "not_found");
+    }
+    const id = params.data.id;
+    const [row] = await db
+      .select()
+      .from(recommendationsTable)
+      .where(eq(recommendationsTable.id, id));
+    if (!row) {
+      throw new HttpError(404, "Recommendation not found", "not_found");
+    }
+    const png = await renderRecommendationOgPng(
+      {
+        dishName: row.dishName,
+        tagline: row.tagline,
+        restaurantName: row.restaurantName,
+        location: row.location,
+        dishImageDataUrl: row.dishImageDataUrl,
+      },
+      req.log,
+    );
+    res.setHeader("Content-Type", "image/png");
+    res.setHeader("Content-Length", String(png.length));
+    res.setHeader(
+      "Cache-Control",
+      "public, max-age=86400, s-maxage=86400, immutable",
+    );
+    res.status(200).end(png);
   }),
 );
 

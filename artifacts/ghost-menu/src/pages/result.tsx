@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -133,6 +133,67 @@ export default function Result() {
     },
   });
 
+  useEffect(() => {
+    if (!data) return;
+    const ogImageUrl = `${window.location.origin}/api/menu/recommendations/${data.id}/og.png`;
+    const pageUrl = window.location.href;
+    const restaurantSuffix = data.restaurantName
+      ? ` at ${data.restaurantName}${data.location ? `, ${data.location}` : ""}`
+      : "";
+    const title = `GhostMenu: get the ${data.dishName}${restaurantSuffix}`;
+    const description = data.tagline
+      ? `"${data.tagline}" — backed by real local intel.`
+      : "The one dish to order, backed by real local intel.";
+
+    const prevTitle = document.title;
+    document.title = title;
+
+    const tags: { selector: string; attrs: Record<string, string> }[] = [
+      { selector: 'meta[name="description"]', attrs: { name: "description", content: description } },
+      { selector: 'meta[property="og:type"]', attrs: { property: "og:type", content: "article" } },
+      { selector: 'meta[property="og:title"]', attrs: { property: "og:title", content: title } },
+      { selector: 'meta[property="og:description"]', attrs: { property: "og:description", content: description } },
+      { selector: 'meta[property="og:image"]', attrs: { property: "og:image", content: ogImageUrl } },
+      { selector: 'meta[property="og:image:width"]', attrs: { property: "og:image:width", content: "1200" } },
+      { selector: 'meta[property="og:image:height"]', attrs: { property: "og:image:height", content: "630" } },
+      { selector: 'meta[property="og:url"]', attrs: { property: "og:url", content: pageUrl } },
+      { selector: 'meta[name="twitter:card"]', attrs: { name: "twitter:card", content: "summary_large_image" } },
+      { selector: 'meta[name="twitter:title"]', attrs: { name: "twitter:title", content: title } },
+      { selector: 'meta[name="twitter:description"]', attrs: { name: "twitter:description", content: description } },
+      { selector: 'meta[name="twitter:image"]', attrs: { name: "twitter:image", content: ogImageUrl } },
+    ];
+
+    const previous = new Map<string, string | null>();
+    for (const { selector, attrs } of tags) {
+      let el = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!el) {
+        el = document.createElement("meta");
+        for (const [k, v] of Object.entries(attrs)) {
+          if (k !== "content") el.setAttribute(k, v);
+        }
+        document.head.appendChild(el);
+        previous.set(selector, null);
+      } else {
+        previous.set(selector, el.getAttribute("content"));
+      }
+      el.setAttribute("content", attrs.content!);
+    }
+
+    return () => {
+      document.title = prevTitle;
+      for (const { selector } of tags) {
+        const el = document.head.querySelector<HTMLMetaElement>(selector);
+        if (!el) continue;
+        const prev = previous.get(selector);
+        if (prev === null) {
+          el.remove();
+        } else if (prev !== undefined) {
+          el.setAttribute("content", prev);
+        }
+      }
+    };
+  }, [data]);
+
   if (isLoading) return <LoadingState />;
 
   if (isError || !data) {
@@ -156,17 +217,21 @@ export default function Result() {
   }
 
   async function onShare() {
+    // Server-rendered share landing page — crawlers (Twitter/iMessage/Slack)
+    // get personalized OG meta tags directly from the server response, then
+    // humans get redirected to /result/:id by meta-refresh + JS replace.
+    const shareUrl = `${window.location.origin}/api/share/${data!.id}`;
     const lines = [
       `GhostMenu picked: ${data!.dishName}`,
       `"${data!.tagline}"`,
       data!.restaurantName ? `at ${data!.restaurantName}` : null,
       "",
-      window.location.href,
+      shareUrl,
     ].filter(Boolean);
     const text = lines.join("\n");
     try {
       if (navigator.share) {
-        await navigator.share({ title: "GhostMenu pick", text, url: window.location.href });
+        await navigator.share({ title: "GhostMenu pick", text, url: shareUrl });
         return;
       }
       await navigator.clipboard.writeText(text);
