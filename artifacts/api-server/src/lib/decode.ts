@@ -1,5 +1,6 @@
 import { openai } from "@workspace/integrations-openai-ai-server";
 import type { Logger } from "pino";
+import { HttpError } from "./http-error";
 
 export type DecodeConfidence = "certain" | "strong" | "good";
 
@@ -20,11 +21,11 @@ interface DecodeInput {
 const SYSTEM = `You are a confident, plainspoken food decoder. Given an unfamiliar dish or ingredient line from a menu, explain in plain English what it actually is, what it tastes like, how to pronounce it, and how to order it confidently.
 
 Strict rules:
-- plainEnglish: ONE short paragraph (2-3 sentences). No hedging. Real ingredients, real preparation. If you genuinely don't recognize the dish, set confidence to "good" and say so honestly in plainEnglish — do NOT invent.
-- taste: 2-5 short flavor / texture descriptors (1-3 words each).
+- plainEnglish: ONE short paragraph (2-3 sentences). No hedging. Real ingredients, real preparation. If you genuinely do not recognize the dish, return an empty string for plainEnglish — do NOT invent or hedge.
+- taste: 2-5 short flavor / texture descriptors (1-3 words each). If you cannot honestly produce at least 2, return an empty array — never fabricate.
 - pronunciation: a simple ALL-CAPS-by-syllable phonetic guide (e.g. "OO-nee KROO-doh"). If the dish is plain English already, return an empty string "".
-- howToOrder: ONE short sentence on how a regular orders it (mods, what to ask, what NOT to ask).
-- confidence: "certain" = household name, "strong" = well-known regional dish, "good" = obscure or guessed.
+- howToOrder: ONE short sentence on how a regular orders it (mods, what to ask, what NOT to ask). If you do not know, return an empty string.
+- confidence: "certain" = household name, "strong" = well-known regional dish, "good" = recognizable but specialized. If you cannot meet "good" or higher with real knowledge, return an empty string for plainEnglish/howToOrder so the system can refuse honestly.
 
 Output ONLY a JSON object with these keys: plainEnglish, taste, pronunciation, howToOrder, confidence.`;
 
@@ -110,20 +111,21 @@ export async function decodeDish(
   const pronunciation = pickStr(obj, "pronunciation");
   const confidence = obj.confidence;
 
-  if (!plainEnglish || !howToOrder) {
-    log.error({ obj }, "Decode missing required fields");
-    throw new Error("AI returned an incomplete decode. Please try again.");
-  }
-  if (taste.length < 2) {
-    // Pad with sensible fallbacks so the response always meets the contract.
-    const filler = ["balanced", "savory"];
-    for (const f of filler) {
-      if (taste.length >= 2) break;
-      if (!taste.includes(f)) taste.push(f);
-    }
+  if (!plainEnglish || !howToOrder || taste.length < 2) {
+    log.warn({ obj, dish }, "Decode rejected: low confidence or incomplete");
+    throw new HttpError(
+      422,
+      "We couldn't decode that one with confidence. Try a clearer dish name or add a cuisine context.",
+      "decode_low_confidence",
+    );
   }
   if (!isConfidence(confidence)) {
-    throw new Error("AI returned an invalid confidence level.");
+    log.warn({ obj }, "Decode rejected: invalid confidence value");
+    throw new HttpError(
+      422,
+      "We couldn't decode that one with confidence. Try a clearer dish name or add a cuisine context.",
+      "decode_low_confidence",
+    );
   }
 
   return {

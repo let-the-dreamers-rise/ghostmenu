@@ -31,15 +31,7 @@ import { generatePairings } from "../lib/pair";
 
 const router: IRouter = Router();
 
-class HttpError extends Error {
-  status: number;
-  code?: string;
-  constructor(status: number, message: string, code?: string) {
-    super(message);
-    this.status = status;
-    if (code) this.code = code;
-  }
-}
+import { HttpError } from "../lib/http-error";
 
 function shapeRecommendation(row: typeof recommendationsTable.$inferSelect) {
   return {

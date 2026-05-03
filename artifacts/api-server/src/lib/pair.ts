@@ -1,5 +1,6 @@
 import { openai } from "@workspace/integrations-openai-ai-server";
 import type { Logger } from "pino";
+import { HttpError } from "./http-error";
 
 export interface PairingItem {
   name: string;
@@ -22,9 +23,9 @@ const SYSTEM = `You are a confident sommelier and bartender who can pair any dis
 
 Strict rules:
 - Each pairing is { name, note }. Name is the specific drink (e.g. "Chianti Classico", "Negroni", "Salty paloma mocktail"). Note is ONE short sentence on why it works with this dish (acidity / weight / cooking method / flavor bridge).
-- Always return all three pairings.
+- Return all three pairings ONLY when the input is a real, identifiable dish you can pair with confidence.
 - Do not invent fake wines or vintages. Stick to widely-recognized varietals, classic cocktails, and real-world non-alcoholic categories.
-- If the dish is genuinely incoherent (e.g. random text), still produce safe, broadly-applicable pairings — never error out.
+- If the input is incoherent, gibberish, or you genuinely cannot pair it with confidence, return empty strings for any field you cannot honestly fill — do NOT fabricate generic pairings just to satisfy the schema.
 
 Output ONLY a JSON object with these keys: wine{name,note}, cocktail{name,note}, nonAlcoholic{name,note}.`;
 
@@ -88,8 +89,12 @@ export async function generatePairings(
   const nonAlcoholic = pickPairing(obj.nonAlcoholic);
 
   if (!wine || !cocktail || !nonAlcoholic) {
-    log.error({ obj }, "Pairings missing one or more entries");
-    throw new Error("AI returned incomplete pairings. Please try again.");
+    log.warn({ obj, dish }, "Pair rejected: low confidence or incomplete");
+    throw new HttpError(
+      422,
+      "We couldn't pair that one with confidence. Try a real dish name (e.g. \"spicy diavola pizza\", \"miso black cod\").",
+      "pair_low_confidence",
+    );
   }
 
   return { dish, wine, cocktail, nonAlcoholic };
